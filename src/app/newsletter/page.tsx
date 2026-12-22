@@ -1,0 +1,1 @@
+export default function NewsletterPage() { return <section className="section narrow"><h1>Newsletter</h1><p>Product notes, new arrivals, and studio stories.</p><form className="stack"><label>Email<input type="email" required /></label><button className="button">Subscribe</button></form></section>; }

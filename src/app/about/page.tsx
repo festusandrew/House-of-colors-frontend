@@ -1,0 +1,1 @@
+export default function AboutPage() { return <article className="prose"><p className="eyebrow">About</p><h1>COLOR, WITH ROOM TO BREATHE</h1><p>House of Colors is a contemporary Nigerian fashion brand inspired by Lagos architecture, afternoon light, and clothes made for everyday life.</p></article>; }

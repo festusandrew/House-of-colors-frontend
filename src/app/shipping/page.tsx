@@ -1,0 +1,1 @@
+export default function ShippingPage() { return <article className="prose"><p className="eyebrow">Orders</p><h1>Shipping & Returns</h1><p>Delivery options and fees are calculated at checkout. Live courier integration and policy details must be configured for production.</p></article>; }

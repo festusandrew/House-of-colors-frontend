@@ -1,69 +1,26 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+import Link from "next/link";
+import { ProductCard } from "@/components/ProductCard";
+import { products } from "@/lib/catalog";
 
 export default function Home() {
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className={styles.intro}>
-          <h1>
-            To get started, edit the{" "}
-            <code className={styles.code}>page.tsx</code> file.
-          </h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <>
+      <section className="hero">
+        <img src="/images/house-of-colors/campaign.webp" alt="House of Colors campaign" />
+        <div>
+          <p>New season</p>
+          <h1>COLOR, WITH ROOM TO BREATHE</h1>
+          <Link className="button" href="/shop">Shop the collection</Link>
         </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+      </section>
+      <section className="section">
+        <div className="section-heading"><h2>Latest pieces</h2><Link href="/shop">Shop all</Link></div>
+        <div className="product-grid">{products.slice(0, 4).map((product) => <ProductCard key={product.key} product={product} />)}</div>
+      </section>
+      <section className="editorial">
+        <img src="/images/house-of-colors/contrast.webp" alt="In Full Color" />
+        <div><p>The edit</p><h2>IN FULL COLOR</h2><Link className="button" href="/collections/in-full-color">Explore</Link></div>
+      </section>
+    </>
   );
 }
