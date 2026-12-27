@@ -1,36 +1,38 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# House of Colors storefront
 
-## Getting Started
+Next.js 16 and React 19 front end for House of Colors.
 
-First, run the development server:
+## Run it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Then open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Where things are
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Path | What it holds |
+| --- | --- |
+| `src/app` | Pages |
+| `src/components` | Shared UI, header and footer, product, commerce and content components |
+| `src/components/ui/icons.tsx` | Icon set |
+| `src/lib/catalog.ts` | Products, collections and categories |
+| `src/lib/stories.ts` | Story articles |
+| `src/lib/store-config.ts` | **Placeholder** delivery fees, delivery times, returns window and size chart |
+| `src/lib/store.ts` | Bag, favourites, account and orders, saved in the browser |
+| `src/lib/api.ts` | Backend client |
 
-## Learn More
+## Preview limits
 
-To learn more about Next.js, take a look at the following resources:
+There is no backend yet. Orders, accounts and favourites stay in the shopper's browser, no payment is taken, and forms say they are not connected. `/admin` has no sign-in, so add one before it shows real data.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Settings
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- `NEXT_PUBLIC_API_URL`: backend address. Setting it makes the newsletter and contact forms send to `/newsletter` and `/contact`.
+- `NEXT_PUBLIC_SITE_URL`: public address, used in the sitemap and share images.
 
-## Deploy on Vercel
+## Before launch
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Replace the values in `store-config.ts`, the preview text on the privacy and terms pages, and the preview notices in checkout and account.

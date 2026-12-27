@@ -1,17 +1,21 @@
-import { ProductCard } from "@/components/ProductCard";
-import { products } from "@/lib/catalog";
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { ShopView } from "@/components/product/ShopView";
+import { shopTitle } from "@/lib/filters";
 
 export const instant = false;
 
-export default async function ShopPage({ searchParams }: { searchParams: Promise<Record<string,string|string[]|undefined>> }) {
-  const params = await searchParams;
-  const category = typeof params.category === "string" ? params.category : "";
-  const filtered = category ? products.filter((p) => p.category === category) : products;
-  return (
-    <section className="section">
-      <p className="eyebrow">Shop</p>
-      <h1>{category || "All Clothing"}</h1>
-      <div className="product-grid">{filtered.map((p) => <ProductCard key={p.key} product={p} />)}</div>
-    </section>
-  );
+function toParams(input: Record<string, string | string[] | undefined>) {
+  return new URLSearchParams(Object.entries(input).flatMap(([key, value]) => [value ?? []].flat().map((v) => [key, v])));
+}
+
+export async function generateMetadata({ searchParams }: PageProps<"/shop">): Promise<Metadata> {
+  return { title: shopTitle(toParams(await searchParams)) };
+}
+
+export default async function ShopPage({ searchParams }: PageProps<"/shop">) {
+  // Reading the URL here renders the filtered list on the server; the view then
+  // updates instantly in the browser as filters change.
+  await searchParams;
+  return <Suspense><ShopView /></Suspense>;
 }

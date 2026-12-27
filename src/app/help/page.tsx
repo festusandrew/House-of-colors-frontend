@@ -1,1 +1,8 @@
-export default function HelpPage() { return <section className="section narrow"><h1>Contact & FAQs</h1><div className="stack"><h2>Orders</h2><p>For order support, contact the store team with your order number.</p><h2>Returns</h2><p>Review our shipping and returns policy before requesting a return.</p></div></section>; }
+import type { Metadata } from "next";
+import { HelpView } from "@/components/content/HelpView";
+
+export const metadata: Metadata = { title: "Help", description: "Answers on orders, delivery, returns and sizing, or send us a message." };
+
+export default function Page() {
+  return <HelpView />;
+}

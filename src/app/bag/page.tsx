@@ -1,3 +1,8 @@
-export default function BagPage() {
-  return <section className="section narrow"><h1>Your bag</h1><p>Your bag is empty.</p></section>;
+import type { Metadata } from "next";
+import { BagView } from "@/components/commerce/BagView";
+
+export const metadata: Metadata = { title: "Bag", robots: { index: false } };
+
+export default function Page() {
+  return <BagView />;
 }

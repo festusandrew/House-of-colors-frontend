@@ -18,3 +18,21 @@ export const api = {
     get: (key: string) => apiRequest<{ data: { product: unknown } }>(`/products/${encodeURIComponent(key)}`),
   },
 };
+
+/** True once NEXT_PUBLIC_API_URL points at a backend. */
+export const isBackendConnected = Boolean(process.env.NEXT_PUBLIC_API_URL);
+
+/**
+ * Sends a simple form to the backend. Returns "not-connected" when there is no
+ * backend, so forms never claim to have sent something they did not.
+ * The paths (/newsletter, /contact) are assumptions to match to the real API.
+ */
+export async function sendForm(path: "/newsletter" | "/contact", data: Record<string, string>) {
+  if (!isBackendConnected) return "not-connected" as const;
+  try {
+    await apiRequest(path, { method: "POST", body: JSON.stringify(data) });
+    return "sent" as const;
+  } catch {
+    return "failed" as const;
+  }
+}

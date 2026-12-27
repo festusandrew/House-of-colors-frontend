@@ -1,3 +1,8 @@
-export default function AdminPage() {
-  return <section className="section"><h1>Store Administration</h1><p>Sign in with an administrator account to manage products, orders, collections, stories, customers, and promotions.</p><div className="admin-grid">{["Orders","Products","Collections","Stories","Customers","Promotions"].map((item)=><article className="admin-card" key={item}><h2>{item}</h2></article>)}</div></section>;
+import type { Metadata } from "next";
+import { AdminView } from "@/components/commerce/AdminView";
+
+export const metadata: Metadata = { title: "Store admin", robots: { index: false } };
+
+export default function Page() {
+  return <AdminView />;
 }

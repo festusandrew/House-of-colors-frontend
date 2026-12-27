@@ -31,5 +31,43 @@ export const collections = [
   { slug: "street-staples", name: "Street Staples", tagline: "Easy layers and sharp volume for the city.", image: "street" },
 ];
 
+export type Collection = (typeof collections)[number];
+
+export const categories = [
+  { name: "Shirts", image: "street", alt: "A burnt orange overshirt worn open over a white tee" },
+  { name: "Trousers", image: "essentials", alt: "Relaxed olive and ivory trousers against a pink wall" },
+  { name: "Dresses", image: "dress", alt: "A pale yellow midi dress in a courtyard" },
+  { name: "Matching Sets", image: "cobalt", alt: "A head-to-toe cobalt look against a blue wall" },
+] as const;
+
+export const fits = ["Boxy", "Relaxed", "Tailored", "Fitted"] as const;
+export const sizes = ["XS", "S", "M", "L", "XL"] as const;
+
+/** One entry per colour in the catalogue, in catalogue order. */
+export const palette = products
+  .filter((product, index) => products.findIndex((p) => p.color === product.color) === index)
+  .map(({ color, colorHex, key }) => ({ name: color, hex: colorHex, productKey: key }));
+
+export const imagePath = (name: string) => `/images/house-of-colors/${name}.webp`;
+
+export const getProduct = (key: string) => products.find((product) => product.key === key);
+
+export const productsInCollection = (name: string) =>
+  products.filter((product) => product.collections.includes(name));
+
+export const collectionFor = (product: Product) =>
+  collections.find((collection) => product.collections.includes(collection.name));
+
+/** Same collection first, then same category, then everything else. */
+export function relatedProducts(product: Product, limit = 5) {
+  const score = (other: Product) =>
+    (other.collections.some((name) => product.collections.includes(name)) ? 2 : 0) +
+    (other.category === product.category ? 1 : 0);
+  return products
+    .filter((other) => other.key !== product.key)
+    .sort((a, b) => score(b) - score(a))
+    .slice(0, limit);
+}
+
 export const formatMoney = (value: number) =>
   new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(value);
