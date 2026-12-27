@@ -3,13 +3,24 @@ import Link from "next/link";
 import { ProductCard } from "@/components/product/ProductCard";
 import { Carousel } from "@/components/ui/Carousel";
 import { ArrowRightIcon } from "@/components/ui/icons";
-import { categories, getProduct, imagePath, palette, products } from "@/lib/catalog";
-import { stories } from "@/lib/stories";
+import { categories, imagePath } from "@/lib/catalog";
+import { getColors, getCollections, getStories, listProducts } from "@/lib/shop";
 import styles from "./home.module.css";
 
-const latest = products.toSorted((a, b) => Number(!!b.isNew) - Number(!!a.isNew));
+/** Shown only while their collection is visible in the store. */
+const featured = [
+  { slug: "in-full-color", image: "cobalt", alt: "A woman in a head-to-toe cobalt look", kicker: "In Full Color", title: "Blue, all the way through" },
+  { slug: "occasion-edit", image: "occasion", alt: "A woman in a white dress and headwrap on shaded steps", kicker: "The Occasion Edit", title: "Dressed, never overdone" },
+];
 
-function Hero() {
+/** Each colour with a photo of something that comes in it. */
+async function colorTiles() {
+  const colors = (await getColors()).slice(0, 8);
+  const found = await Promise.all(colors.map((c) => listProducts({ color: c.name, limit: "1" })));
+  return colors.flatMap((color, i) => (found[i].products[0] ? [{ ...color, image: found[i].products[0].gallery[0] }] : []));
+}
+
+function Hero({ edit }: { edit?: string }) {
   const alt = "Friends in cobalt, burnt orange and ivory House of Colors pieces at golden hour";
   const shared = { alt, sizes: "100vw", loading: "eager" as const, fetchPriority: "high" as const };
   const { props: { srcSet: mobile } } = getImageProps({ ...shared, src: imagePath("campaign-mobile"), width: 1024, height: 1536 });
@@ -26,32 +37,31 @@ function Hero() {
         <h1 className="display">Color, with room to breathe</h1>
         <div className={styles.actions}>
           <Link className="button light" href="/shop?new=1">Shop new</Link>
-          <Link className="button light" href="/collections/in-full-color">See the edit</Link>
+          {edit && <Link className="button light" href={`/collections/${edit}`}>See the edit</Link>}
         </div>
       </div>
     </section>
   );
 }
 
-export default function Home() {
+export default async function Home() {
+  const [tiles, { products: latest }, collections, stories] = await Promise.all([colorTiles(), listProducts({ sort: "newest", limit: "12" }), getCollections(), getStories()]);
+  const edits = featured.filter((tile) => collections.some((c) => c.slug === tile.slug));
   return (
     <>
-      <Hero />
+      <Hero edit={collections[0]?.slug} />
 
       <section id="colours" className={styles.colours} aria-labelledby="colours-title">
         <div className="container section-heading"><h2 id="colours-title">Start with a colour</h2><Link className="text-link" href="/shop">Shop all</Link></div>
         <ul>
-          {palette.map((color) => {
-            const product = getProduct(color.productKey)!;
-            return (
-              <li key={color.name} style={{ "--tone": color.hex } as React.CSSProperties}>
-                <Link href={`/shop?${new URLSearchParams({ color: color.name })}`}>
-                  <span className={styles.garment}><Image src={imagePath(product.gallery[0])} alt="" fill sizes="(max-width: 960px) 60vw, 34vw" /></span>
-                  <span className={styles.colourName}>{color.name}<ArrowRightIcon size={20} /></span>
-                </Link>
-              </li>
-            );
-          })}
+          {tiles.map((color) => (
+            <li key={color.name} style={{ "--tone": color.hex } as React.CSSProperties}>
+              <Link href={`/shop?${new URLSearchParams({ color: color.name })}`}>
+                <span className={styles.garment}><Image src={imagePath(color.image)} alt="" fill sizes="(max-width: 960px) 60vw, 34vw" /></span>
+                <span className={styles.colourName}>{color.name}<ArrowRightIcon size={20} /></span>
+              </Link>
+            </li>
+          ))}
         </ul>
       </section>
 
@@ -59,13 +69,12 @@ export default function Home() {
         {latest.map((p) => <li key={p.key}><ProductCard product={p} sizes="(max-width: 720px) 68vw, 30vw" /></li>)}
       </Carousel>
 
-      <section className="container section" aria-labelledby="featured-title">
-        <h2 id="featured-title" className="visually-hidden">Featured edits</h2>
-        <div className={styles.duo}>
-          <Tile href="/collections/in-full-color" image="cobalt" alt="A woman in a head-to-toe cobalt look" kicker="In Full Color" title="Blue, all the way through" cta="Shop the edit" />
-          <Tile href="/collections/occasion-edit" image="occasion" alt="A woman in a white dress and headwrap on shaded steps" kicker="The Occasion Edit" title="Dressed, never overdone" cta="Shop the edit" />
-        </div>
-      </section>
+      {edits.length > 0 && (
+        <section className="container section" aria-labelledby="featured-title">
+          <h2 id="featured-title" className="visually-hidden">Featured edits</h2>
+          <div className={styles.duo}>{edits.map(({ slug, ...tile }) => <Tile key={slug} href={`/collections/${slug}`} {...tile} cta="Shop the edit" />)}</div>
+        </section>
+      )}
 
       <Carousel title="Shop by category">
         {categories.map((c) => (
@@ -89,7 +98,7 @@ export default function Home() {
       <section className="container section" aria-labelledby="stories-title">
         <div className="section-heading"><h2 id="stories-title">Stories</h2><Link className="text-link" href="/stories">Read all</Link></div>
         <div className={styles.stories}>
-          {stories.map((story) => (
+          {stories.slice(0, 3).map((story) => (
             <Link key={story.slug} href={`/stories/${story.slug}`}>
               <span><Image src={imagePath(story.image)} alt={story.alt} fill sizes="(max-width: 720px) 100vw, 33vw" /></span>
               <h3>{story.title}</h3>

@@ -4,9 +4,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import useSWR from "swr";
+import { PriceTag } from "@/components/product/PriceTag";
 import { SearchIcon } from "@/components/ui/icons";
-import { formatMoney, imagePath } from "@/lib/catalog";
-import { searchProducts } from "@/lib/filters";
+import { api, messageOf } from "@/lib/api";
+import { imagePath, type Product } from "@/lib/catalog";
+import { useDebounced } from "@/lib/use-debounced";
 import styles from "./Header.module.css";
 
 const popular = ["Cobalt", "Linen", "Overshirt", "Trousers", "Dress", "Relaxed"];
@@ -14,7 +17,9 @@ const popular = ["Cobalt", "Linen", "Overshirt", "Trousers", "Dress", "Relaxed"]
 export function SearchPanel({ onNavigate }: { onNavigate: () => void }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
-  const results = searchProducts(query);
+  const term = useDebounced(query.trim().slice(0, 100));
+  const { data, error } = useSWR(term ? `/products?${new URLSearchParams({ q: term, limit: "5" })}` : null, (path) => api.get<Product[]>(path), { keepPreviousData: true });
+  const total = data?.page?.total ?? 0;
   const href = (term: string) => `/shop?${new URLSearchParams({ q: term })}`;
 
   return (
@@ -31,13 +36,13 @@ export function SearchPanel({ onNavigate }: { onNavigate: () => void }) {
       </form>
       {query.trim() ? (
         <div aria-live="polite">
-          <p className={styles.columnTitle}>{results.length ? `${results.length} ${results.length === 1 ? "match" : "matches"}` : `Nothing matches “${query.trim()}”. Try a colour or a type of clothing.`}</p>
+          <p className={styles.columnTitle}>{error ? messageOf(error) : !data ? "Searching…" : total ? `${total} ${total === 1 ? "match" : "matches"}` : `Nothing matches “${term}”. Try a colour or a type of clothing.`}</p>
           <ul className={styles.results}>
-            {results.slice(0, 5).map((p) => (
+            {data?.data.map((p) => (
               <li key={p.key}>
                 <Link href={`/product/${p.key}`} onClick={onNavigate}>
                   <Image src={imagePath(p.gallery[0])} alt="" width={260} height={260} />
-                  <strong>{p.name}</strong><span>{formatMoney(p.price)}</span>
+                  <strong>{p.name}</strong><span><PriceTag price={p.price} salePrice={p.salePrice} /></span>
                 </Link>
               </li>
             ))}

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { AdminShell } from "@/components/admin/AdminShell";
 
 export const metadata: Metadata = {
   title: { absolute: "Overview | House of Colors admin", template: "%s | House of Colors admin" },
@@ -7,5 +6,5 @@ export const metadata: Metadata = {
 };
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  return <AdminShell>{children}</AdminShell>;
+  return children;
 }

@@ -3,11 +3,13 @@ import Link from "next/link";
 import styles from "@/components/content/content.module.css";
 import table from "@/components/product/product.module.css";
 import { formatMoney } from "@/lib/catalog";
-import { storeConfig } from "@/lib/store-config";
+import { getSettings } from "@/lib/shop";
+import { deliveryMethods } from "@/lib/store-config";
 
 export const metadata: Metadata = { title: "Shipping & returns", description: "Delivery fees and times across Nigeria, and how to send something back." };
 
-export default function ShippingPage() {
+export default async function ShippingPage() {
+  const settings = await getSettings();
   return (
     <article className={`container page ${styles.doc}`}>
       <h1 className="display page-title">Shipping & returns</h1>
@@ -17,7 +19,7 @@ export default function ShippingPage() {
         <table className={table.table}>
           <thead><tr><th scope="col">Method</th><th scope="col">Within Lagos</th><th scope="col">Rest of Nigeria</th></tr></thead>
           <tbody>
-            {Object.values(storeConfig.delivery).map((d) => (
+            {deliveryMethods.map((method) => settings.delivery[method]).map((d) => (
               <tr key={d.label}><th scope="row">{d.label}</th><td>{formatMoney(d.lagos.fee)}<br /><span className="muted">{d.lagos.time}</span></td><td>{formatMoney(d.nationwide.fee)}<br /><span className="muted">{d.nationwide.time}</span></td></tr>
             ))}
           </tbody>
@@ -25,7 +27,7 @@ export default function ShippingPage() {
       </div>
       <p>Follow your parcel any time from <Link className="text-link" href="/track-order">Track an order</Link>.</p>
       <h2 id="returns">Returns</h2>
-      <p>You can return unworn pieces, with their tags on, within {storeConfig.returnsWindowDays} days of delivery.</p>
+      <p>You can return unworn pieces, with their tags on, within {settings.returnsWindowDays} days of delivery.</p>
       <ol>
         <li><Link className="text-link" href="/help#contact">Send us a message</Link> with your order number and the pieces you’re returning.</li>
         <li>Pack them with their tags. We’ll reply with where to send them.</li>

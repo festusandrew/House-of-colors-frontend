@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { useShop } from "@/components/layout/ShopProvider";
 import { Drawer } from "@/components/ui/Drawer";
 import { RulerIcon } from "@/components/ui/icons";
 import type { Product } from "@/lib/catalog";
@@ -11,6 +12,8 @@ import { SizeTable } from "./SizeTable";
 import styles from "./product.module.css";
 
 export function BuyBox({ product }: { product: Product }) {
+  const { settings } = useShop();
+  const soldOut = product.sizes.every((option) => product.soldOutSizes.includes(option));
   const [size, setSize] = useState<string | null>(null);
   const [missing, setMissing] = useState(false);
   const [guide, setGuide] = useState(false);
@@ -20,10 +23,10 @@ export function BuyBox({ product }: { product: Product }) {
       event.preventDefault();
       if (!size) {
         setMissing(true);
-        event.currentTarget.querySelector<HTMLInputElement>("input[name=size]")?.focus();
+        event.currentTarget.querySelector<HTMLInputElement>("input[name=size]:enabled")?.focus();
         return;
       }
-      addToBag(product.key, size);
+      addToBag(product, size, settings.maxQuantityPerLine);
     }}>
       <div className={styles.sizeWrap}>
       <button type="button" className={styles.guideLink} onClick={() => setGuide(true)}><RulerIcon size={22} />Size guide</button>
@@ -32,8 +35,8 @@ export function BuyBox({ product }: { product: Product }) {
         <div>
           {product.sizes.map((option) => (
             <label key={option}>
-              <input type="radio" name="size" value={option} checked={size === option} onChange={() => { setSize(option); setMissing(false); }} />
-              <span>{option}</span>
+              <input type="radio" name="size" value={option} checked={size === option} disabled={product.soldOutSizes.includes(option)} onChange={() => { setSize(option); setMissing(false); }} />
+              <span>{option}{product.soldOutSizes.includes(option) && <span className="visually-hidden"> sold out</span>}</span>
             </label>
           ))}
         </div>
@@ -41,7 +44,7 @@ export function BuyBox({ product }: { product: Product }) {
       </fieldset>
       </div>
       <div className={styles.buyButtons}>
-        <button className="button large block">Add to bag</button>
+        <button className="button large block" disabled={soldOut}>{soldOut ? "Sold out" : "Add to bag"}</button>
         <FavouriteButton product={product} className="button outline large block" withLabel />
       </div>
       <Drawer open={guide} onClose={() => setGuide(false)} title="Size guide" side="center">

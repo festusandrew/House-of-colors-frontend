@@ -1,9 +1,10 @@
-import { products, type Product } from "./catalog";
+import type { Collection } from "./catalog";
 
+/** The same ids as the backend. */
 export const priceBands = [
-  { id: "under-40", label: "Under ₦40,000", min: 0, max: 39999 },
-  { id: "40-60", label: "₦40,000 – ₦60,000", min: 40000, max: 60000 },
-  { id: "over-60", label: "Over ₦60,000", min: 60001, max: Infinity },
+  { id: "under-40", label: "Under ₦40,000" },
+  { id: "40-60", label: "₦40,000 – ₦60,000" },
+  { id: "over-60", label: "Over ₦60,000" },
 ];
 
 export const sortOptions = [
@@ -18,47 +19,35 @@ export const multiKeys = ["color", "size", "fit", "price"] as const;
 
 type Params = Pick<URLSearchParams, "get" | "getAll">;
 
-export function searchProducts(query: string): Product[] {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  if (!words.length) return [];
-  return products.filter((p) => {
-    const text = [p.name, p.subtitle, p.category, p.color, p.fit, p.description, ...p.collections].join(" ").toLowerCase();
-    return words.every((word) => text.includes(word) || (word.length > 3 && text.includes(word.replace(/s$/, ""))));
-  });
-}
-
-export function filterProducts(params: Params): Product[] {
-  const query = params.get("q")?.trim() ?? "";
-  const category = params.get("category");
-  const colors = params.getAll("color");
-  const sizes = params.getAll("size");
-  const fits = params.getAll("fit");
-  const bands = priceBands.filter((band) => params.getAll("price").includes(band.id));
-
-  const result = (query ? searchProducts(query) : products).filter(
-    (p) =>
-      (!category || p.category === category) &&
-      (!params.get("new") || p.isNew) &&
-      (!params.get("best") || p.isBestSeller) &&
-      (!colors.length || colors.includes(p.color)) &&
-      (!sizes.length || sizes.some((size) => p.sizes.includes(size))) &&
-      (!fits.length || fits.includes(p.fit)) &&
-      (!bands.length || bands.some((band) => p.price >= band.min && p.price <= band.max)),
-  );
-
-  switch (params.get("sort")) {
-    case "newest": return result.toSorted((a, b) => Number(!!b.isNew) - Number(!!a.isNew));
-    case "price-asc": return result.toSorted((a, b) => a.price - b.price);
-    case "price-desc": return result.toSorted((a, b) => b.price - a.price);
-    default: return result;
+/** Turns the shop page's address into a request to the backend, dropping anything it would refuse. */
+export function shopQuery(params: Params) {
+  const query = new URLSearchParams();
+  const allowed = { price: priceBands.map((b) => b.id), size: null, color: null, fit: null };
+  for (const key of multiKeys) {
+    for (const value of params.getAll(key).slice(0, 30)) if (value.length <= (key === "size" ? 10 : 80) && (allowed[key]?.includes(value) ?? true)) query.append(key, value);
   }
+  const q = params.get("q")?.trim().slice(0, 100);
+  if (q) query.set("q", q);
+  const category = params.get("category");
+  if (category && category.length <= 80) query.set("category", category);
+  const collection = params.get("collection");
+  if (collection && /^[a-z0-9-]{1,80}$/.test(collection)) query.set("collection", collection);
+  if (params.get("new")) query.set("new", "1");
+  if (params.get("best")) query.set("best", "1");
+  const sort = params.get("sort");
+  if (sortOptions.some((o) => o.id === sort)) query.set("sort", sort!);
+  const page = Number(params.get("page"));
+  if (Number.isInteger(page) && page > 1 && page <= 1000) query.set("page", String(page));
+  return query.toString();
 }
 
-export function shopTitle(params: Params) {
+export function shopTitle(params: Params, collections: Collection[] = []) {
   const query = params.get("q")?.trim();
   if (query) return `Results for “${query}”`;
   const category = params.get("category");
   if (category) return category;
+  const collection = collections.find((c) => c.slug === params.get("collection"));
+  if (collection) return collection.name;
   if (params.get("new")) return "New Arrivals";
   if (params.get("best")) return "Bestsellers";
   const colors = params.getAll("color");

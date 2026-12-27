@@ -7,9 +7,10 @@ import { BagIcon, ChevronDownIcon, HeartIcon, HelpIcon, MenuIcon, PackageIcon, S
 import { Drawer } from "@/components/ui/Drawer";
 import { imagePath } from "@/lib/catalog";
 import { categoryLinks, collectionLinks, colorLinks, fitLinks, highlightLinks } from "@/lib/navigation";
-import { useBag, useFavourites, useProfile } from "@/lib/store";
+import { useAccount, useBagCount, useFavourites } from "@/lib/store";
 import { AddedToBag } from "./AddedToBag";
 import { SearchPanel } from "./SearchPanel";
+import { useShop } from "./ShopProvider";
 import styles from "./Header.module.css";
 
 type MenuLink = { label: string; href: string };
@@ -24,9 +25,10 @@ function LinkColumn({ title, links, onNavigate }: { title: string; links: MenuLi
 }
 
 function Swatches({ onNavigate }: { onNavigate: () => void }) {
+  const { colors } = useShop();
   return (
     <ul className={styles.swatches}>
-      {colorLinks.map((color) => (
+      {colorLinks(colors).map((color) => (
         <li key={color.href}>
           <Link href={color.href} onClick={onNavigate}><span style={{ background: color.hex }} />{color.label}</Link>
         </li>
@@ -38,9 +40,10 @@ function Swatches({ onNavigate }: { onNavigate: () => void }) {
 export function Header() {
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [drawer, setDrawer] = useState<"menu" | "search" | null>(null);
-  const { count } = useBag();
-  const favourites = useFavourites();
-  const profile = useProfile();
+  const count = useBagCount();
+  const { keys: favourites } = useFavourites();
+  const { account } = useAccount();
+  const editLinks = collectionLinks(useShop().collections);
   const close = () => { setOpenMenu(null); setDrawer(null); };
 
   const menus: { label: string; href: string; panel?: ReactNode }[] = [
@@ -53,7 +56,7 @@ export function Header() {
           <LinkColumn title="Highlights" links={highlightLinks} onNavigate={close} />
           <LinkColumn title="Clothing" links={categoryLinks} onNavigate={close} />
           <LinkColumn title="Shop by fit" links={fitLinks} onNavigate={close} />
-          <LinkColumn title="Collections" links={collectionLinks} onNavigate={close} />
+          <LinkColumn title="Collections" links={editLinks} onNavigate={close} />
         </div>
       ),
     },
@@ -63,7 +66,7 @@ export function Header() {
       href: "/collections",
       panel: (
         <ul className={styles.tiles}>
-          {collectionLinks.map((c) => (
+          {editLinks.map((c) => (
             <li key={c.href}>
               <Link href={c.href} onClick={close}>
                 <span className={styles.tileImage}><Image src={imagePath(c.image)} alt="" fill sizes="300px" /></span>
@@ -84,7 +87,7 @@ export function Header() {
         <nav aria-label="Account and help">
           <Link href="/help">Help</Link>
           <Link href="/track-order">Track an order</Link>
-          <Link href="/account">{profile ? `Hi, ${profile.firstName}` : "Sign in"}</Link>
+          <Link href="/account">{account ? `Hi, ${account.firstName}` : "Sign in"}</Link>
         </nav>
       </div>
       <header className={styles.header} onMouseLeave={() => setOpenMenu(null)} onKeyDown={(e) => { if (e.key === "Escape") setOpenMenu(null); }}>
@@ -134,11 +137,11 @@ export function Header() {
           <Link href="/shop?new=1" onClick={close}>New arrivals</Link>
           <MobileGroup title="Clothing" links={[{ label: "All clothing", href: "/shop" }, ...categoryLinks]} onNavigate={close} />
           <details><summary>Colours<ChevronDownIcon size={20} /></summary><Swatches onNavigate={close} /></details>
-          <MobileGroup title="Collections" links={collectionLinks} onNavigate={close} />
+          <MobileGroup title="Collections" links={editLinks} onNavigate={close} />
           <Link href="/stories" onClick={close}>Stories</Link>
           <Link href="/about" onClick={close}>About us</Link>
           <div className={styles.mobileTools}>
-            <Link href="/account" onClick={close}><UserIcon />{profile ? "Your account" : "Sign in or join"}</Link>
+            <Link href="/account" onClick={close}><UserIcon />{account ? "Your account" : "Sign in or join"}</Link>
             <Link href="/favourites" onClick={close}><HeartIcon />Favourites</Link>
             <Link href="/track-order" onClick={close}><PackageIcon />Track an order</Link>
             <Link href="/help" onClick={close}><HelpIcon />Help</Link>

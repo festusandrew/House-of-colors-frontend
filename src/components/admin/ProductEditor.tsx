@@ -7,18 +7,21 @@ import { ProductCard } from "@/components/product/ProductCard";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Field, SelectField, TextareaField } from "@/components/ui/Field";
 import { HangerIcon } from "@/components/ui/icons";
-import { notify, productStatuses, saveProduct, uniqueSlug, useAdminCollections, useAdminProducts, useSettings, type AdminProduct } from "@/lib/admin/data";
-import { deletePhotos, usePhotoUrl } from "@/lib/admin/photos";
+import { act, productStatuses, refresh, useAdmin, whileEditing, type AdminCollection, type AdminProduct } from "@/lib/admin/data";
+import { api } from "@/lib/api";
 import { categories, fits, sizes as allSizes } from "@/lib/catalog";
 import { focusFirstError, readForm, type Errors } from "@/lib/validate";
 import { PhotoManager } from "./PhotoManager";
-import { Card, CheckGroup, PageHead, Status } from "./ui";
+import { Await, Card, CheckGroup, Confirm, PageHead, Status } from "./ui";
 import styles from "./admin.module.css";
 
 const blank: AdminProduct = {
+  salePrice: null, soldOutSizes: [], isNew: true, isBestSeller: false, lowStockLimit: null, createdAt: "", updatedAt: "",
   key: "", name: "", subtitle: "", category: "Shirts", price: 0, color: "", colorHex: "#1142b8", fit: "Relaxed",
   sizes: [...allSizes], collections: [], description: "", gallery: [], status: "Draft", stock: null,
 };
+
+const productPages = ["/admin/products", "/admin/collections", "/admin/overview"];
 
 function read(form: HTMLFormElement, product: AdminProduct): AdminProduct {
   const data = new FormData(form);
@@ -28,7 +31,7 @@ function read(form: HTMLFormElement, product: AdminProduct): AdminProduct {
   return {
     ...product,
     name: text("name"), subtitle: text("subtitle"), description: text("description"),
-    category: text("category") as AdminProduct["category"], fit: text("fit") as AdminProduct["fit"], status: text("status") as AdminProduct["status"],
+    category: text("category"), fit: text("fit"), status: text("status") as AdminProduct["status"],
     price: Math.round(Number(text("price"))) || 0, color: text("color"), colorHex: text("colorHex"),
     sizes: chosen, collections: data.getAll("collections").map(String),
     isNew: data.getAll("labels").includes("new"), isBestSeller: data.getAll("labels").includes("best"),
@@ -37,32 +40,41 @@ function read(form: HTMLFormElement, product: AdminProduct): AdminProduct {
   };
 }
 
-function PreviewCard({ product }: { product: AdminProduct }) {
-  const image = usePhotoUrl(product.gallery[0]);
-  return image ? <ProductCard product={product} image={image} sizes="360px" /> : <p className={styles.muted}>Add a photo to see the product card.</p>;
+export function ProductEditor({ productKey }: { productKey: string }) {
+  const isNew = productKey === "new";
+  const found = useAdmin<{ product: AdminProduct }>(isNew ? null : `/admin/products/${encodeURIComponent(productKey)}`, whileEditing);
+  // The shortest answer that carries the store's own stock limit.
+  const list = useAdmin<AdminProduct[]>(isNew ? "/admin/products?limit=1" : null, whileEditing);
+  const collections = useAdmin<AdminCollection[]>("/admin/collections", whileEditing);
+  return (
+    <Await from={collections}>{(all) => isNew ? <Editor saved={blank} collections={all} lowStockLimit={list.lowStockLimit} /> : (
+      <Await from={found} missing={<EmptyState icon={<HangerIcon size={36} />} title="Product not found" action={<Link className="button" href="/admin/products">All products</Link>}>It may have been deleted.</EmptyState>}>
+        {/* A newer copy, such as after saving, starts the form again from what was saved. */}
+        {({ product }) => <Editor key={product.updatedAt + JSON.stringify(product.stock)} saved={product} collections={all} lowStockLimit={found.lowStockLimit} />}
+      </Await>
+    )}</Await>
+  );
 }
 
-export function ProductEditor({ productKey }: { productKey: string }) {
+function Editor({ saved, collections, lowStockLimit }: { saved: AdminProduct; collections: AdminCollection[]; lowStockLimit: number }) {
   const router = useRouter();
-  const products = useAdminProducts();
-  const collections = useAdminCollections();
-  const { lowStockLimit } = useSettings();
-  const isNew = productKey === "new";
-  const saved = isNew ? blank : products.find((p) => p.key === productKey);
+  const isNew = !saved.key;
   const [draft, setDraft] = useState<AdminProduct | null>(null);
   // Null until the photos are changed, then the unsaved list.
   const [photos, setPhotos] = useState<string[] | null>(null);
   const [errors, setErrors] = useState<Errors>({});
-  if (!saved) return <EmptyState icon={<HangerIcon size={36} />} title="Product not found" action={<Link className="button" href="/admin/products">All products</Link>}>It may have been added in another browser.</EmptyState>;
+  const [busy, setBusy] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const gallery = photos ?? saved.gallery;
   const shown = { ...(draft ?? saved), gallery };
 
   return (
     <>
       <PageHead title={isNew ? "Add product" : <>{saved.name}<Status>{saved.status}</Status></>} back={{ href: "/admin/products", label: "Products" }}>
-        <button form="product" className="button small">{isNew ? "Add product" : "Save changes"}</button>
+        {!isNew && <button type="button" className="button outline small" disabled={busy} onClick={() => setDeleting(true)}>Delete</button>}
+        <button form="product" className="button small" disabled={busy}>{isNew ? "Add product" : "Save changes"}</button>
       </PageHead>
-      <form id="product" noValidate className={styles.split} onChange={(event) => setDraft(read(event.currentTarget, saved))} onSubmit={(event) => {
+      <form id="product" noValidate className={styles.split} onChange={(event) => setDraft(read(event.currentTarget, saved))} onSubmit={async (event) => {
         event.preventDefault();
         const form = event.currentTarget;
         const product = { ...read(form, saved), gallery };
@@ -72,13 +84,14 @@ export function ProductEditor({ productKey }: { productKey: string }) {
         if (!gallery.length) found.photos = "Add at least one photo.";
         setErrors(found);
         if (Object.keys(found).length) return focusFirstError(form, found);
-        const key = isNew ? uniqueSlug(product.name.replace(/^the /i, ""), ["new", ...products.map((p) => p.key)]) : product.key;
-        saveProduct({ ...product, key });
-        notify(isNew ? "Product added" : "Product saved");
-        setDraft(null);
-        setPhotos(null);
-        void deletePhotos(saved.gallery.filter((image) => !gallery.includes(image)));
-        if (isNew) { form.reset(); router.replace(`/admin/products/${key}`); }
+        const { name, subtitle, category, fit, price, color, colorHex, description, status, isNew: justIn, isBestSeller, sizes, collections: chosen, stock, lowStockLimit: limit } = product;
+        const body = { name, subtitle, category, fit, price, color, colorHex, description, gallery, status, isNew: justIn, isBestSeller, sizes, collections: chosen, stock, lowStockLimit: limit, ...(!isNew && { expectedStock: saved.stock }) };
+        setBusy(true);
+        const answer = await act(() => (isNew ? api.post<{ product: AdminProduct }>("/admin/products", body) : api.put<{ product: AdminProduct }>(`/admin/products/${saved.key}`, body)), isNew ? "Product added" : "Product saved",
+          ({ gallery: photoProblem, ...fields }) => setErrors(photoProblem ? { ...fields, photos: photoProblem } : fields));
+        if (answer && isNew) router.replace(`/admin/products/${answer.data.product.key}`);
+        if (answer) await refresh(...productPages);
+        setBusy(false);
       }}>
         <div className={styles.stackCards}>
           <Card title="Details">
@@ -123,10 +136,15 @@ export function ProductEditor({ productKey }: { productKey: string }) {
             </div>
           </Card>
           <Card title="How it will look">
-            <div inert><PreviewCard product={{ ...shown, name: shown.name || "Product name", subtitle: shown.subtitle || "Short line", color: shown.color || "Colour" }} /></div>
+            {gallery.length ? <div inert><ProductCard product={{ ...shown, salePrice: null, name: shown.name || "Product name", subtitle: shown.subtitle || "Short line", color: shown.color || "Colour" }} sizes="360px" /></div> : <p className={styles.muted}>Add a photo to see the product card.</p>}
           </Card>
         </div>
       </form>
+      <Confirm open={deleting} title={`Delete ${saved.name}?`} action="Delete" onClose={() => setDeleting(false)} onConfirm={async () => {
+        setBusy(true);
+        if (await act(() => api.delete(`/admin/products/${saved.key}`), `${saved.name} deleted`)) { router.replace("/admin/products"); void refresh("/admin/products?", "/admin/collections", "/admin/overview"); }
+        setBusy(false);
+      }}>This can’t be undone. A product that has been ordered can’t be deleted. Set its status to Archived instead.</Confirm>
     </>
   );
 }

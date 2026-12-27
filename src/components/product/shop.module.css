@@ -11,7 +11,8 @@
 .layout { display: grid; gap: 40px; padding: 8px var(--gutter) 0; }
 .layout[data-sidebar] { grid-template-columns: 232px minmax(0, 1fr); }
 .sidebar { position: sticky; top: 136px; align-self: start; max-height: calc(100dvh - 150px); overflow-y: auto; padding: 0 16px 24px 4px; scrollbar-width: thin; }
-.results { min-height: 60vh; }
+.results { min-height: 60vh; transition: opacity .15s; }
+.results[aria-busy="true"] { opacity: .5; }
 .categories { list-style: none; margin: 0 0 12px; padding: 0 0 20px; border-bottom: 1px solid var(--line); }
 .categories button { padding: 6px 0; border: 0; background: none; font-weight: 500; color: var(--muted); }
 .categories button:hover, .categories [aria-pressed="true"] { color: var(--ink); }

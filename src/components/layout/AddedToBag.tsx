@@ -4,15 +4,15 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect } from "react";
 import { CheckIcon, CloseIcon } from "@/components/ui/icons";
-import { formatMoney, getProduct, imagePath } from "@/lib/catalog";
-import { dismissJustAdded, useBag, useJustAdded } from "@/lib/store";
+import { formatMoney, imagePath, priceNow } from "@/lib/catalog";
+import { dismissJustAdded, useBagCount, useJustAdded } from "@/lib/store";
 import styles from "./Header.module.css";
 
 /** Confirmation that drops down from the bag icon after adding a piece. */
 export function AddedToBag() {
   const added = useJustAdded();
-  const { count } = useBag();
-  const product = added && getProduct(added.key);
+  const count = useBagCount();
+  const product = added?.product;
 
   useEffect(() => {
     if (!added) return;
@@ -29,7 +29,7 @@ export function AddedToBag() {
           </div>
           <div className={styles.addedItem}>
             <Image src={imagePath(product.gallery[0])} alt="" width={88} height={88} />
-            <p><strong>{product.name}</strong><br />{product.color}, size {added.size}<br />{formatMoney(product.price)}</p>
+            <p><strong>{product.name}</strong><br />{product.color}, size {added.size}<br />{formatMoney(priceNow(product))}</p>
           </div>
           <div className={styles.addedActions}>
             <Link className="button outline" href="/bag" onClick={dismissJustAdded}>View bag ({count})</Link>

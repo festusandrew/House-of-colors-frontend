@@ -1,199 +1,139 @@
 "use client";
 
-import { useMemo } from "react";
-import { isBackendConnected } from "@/lib/api";
-import { collections as catalogCollections, products as catalogProducts, type Product } from "@/lib/catalog";
-import { createStore, setColorRequestDone, setOrderStatus, useColorRequests, useOrders, useStore, type ColorRequest, type Order, type OrderStatus } from "@/lib/store";
-import { storeConfig } from "@/lib/store-config";
-import { stories as catalogStories, type Story } from "@/lib/stories";
-import { deletePhotos } from "./photos";
-import { getSampleColorRequests, getSampleOrders, sampleStock } from "./sample";
+import { createContext, use } from "react";
+import useSWR, { mutate } from "swr";
+import { API_URL, api, ApiError, fieldsOf, messageOf, type Payload } from "@/lib/api";
+import type { Collection, Product, Story } from "@/lib/catalog";
+import { createStore, useStore, type Order, type OrderStatus } from "@/lib/store";
+import type { DeliveryOptions } from "@/lib/store-config";
 
-/**
- * Everything the admin reads and changes. Edits are kept in this browser only
- * and do not reach the storefront. Replace the hooks and actions here with API
- * calls to connect a backend; the admin pages do not need to change.
- */
+/** Everything the admin reads and changes, through the backend. It checks each person's role again on every request. */
 
-// ---- Staff session and feedback ---------------------------------------------
+// ---- Signed-in staff ---------------------------------------------------------
 
-export type Staff = { name: string; email: string };
-const staffStore = createStore<Staff | null>("hoc.admin.staff", null);
-export const useStaff = () => useStore(staffStore);
-export const signInStaff = (staff: Staff) => staffStore.set(() => staff);
-export const signOutStaff = () => staffStore.set(() => null);
+export type Permission = "reports" | "orders" | "payments" | "customers" | "catalog" | "discounts" | "content" | "messages" | "settings" | "staff";
+export const roles = ["owner", "manager", "editor", "support"] as const;
+export type Role = (typeof roles)[number];
+export type Staff = { name: string; email: string; role: Role; permissions: Permission[] };
 
-const toastStore = createStore<{ text: string; id: number } | null>(null, null);
+const ME = "/admin/me";
+
+/** Null when nobody is signed in. */
+export function useSession() {
+  const { data, error, isLoading } = useSWR(ME, async (path): Promise<Payload<Staff | null>> => {
+    try { return await api.get<Staff>(path); } catch (failure) {
+      if (failure instanceof ApiError && failure.status === 401) return { data: null };
+      throw failure;
+    }
+  });
+  return { staff: data?.data ?? null, loading: isLoading, error: data ? undefined : error };
+}
+
+export async function signInStaff(details: { email: string; password: string }) {
+  await mutate(ME, await api.post<Staff>("/admin/sign-in", details), { revalidate: false });
+}
+
+/** Forgets everything loaded for the last person, then shows the sign-in page. */
+async function endSession() {
+  await mutate((key) => typeof key === "string" && key.startsWith("/admin/") && key !== ME, undefined, { revalidate: false });
+  await mutate(ME, { data: null }, { revalidate: false });
+}
+export async function signOutStaff() {
+  await api.post("/admin/sign-out");
+  await endSession();
+}
+
+export const StaffContext = createContext<Staff | null>(null);
+export function useStaff() {
+  const staff = use(StaffContext);
+  if (!staff) throw new Error("useStaff needs the admin shell above it");
+  return { ...staff, can: (permission: Permission) => staff.permissions.includes(permission) };
+}
+
+// ---- Feedback -------------------------------------------------------------------
+
+const toastStore = createStore<{ text: string; error: boolean; id: number } | null>(null, null);
 export const useToast = () => useStore(toastStore);
-export const notify = (text: string) => toastStore.set((current) => ({ text, id: (current?.id ?? 0) + 1 }));
+export const notify = (text: string, error = false) => toastStore.set((current) => ({ text, error, id: (current?.id ?? 0) + 1 }));
 export const dismissToast = () => toastStore.set(() => null);
 
-const sampleStore = createStore<boolean>("hoc.admin.sample", !isBackendConnected);
-export const useSampleData = () => useStore(sampleStore);
-export const setSampleData = (on: boolean) => sampleStore.set(() => on);
+/** The session ran out or was ended elsewhere, so go back to signing in. */
+export const checkSession = (error: unknown) => { if (error instanceof ApiError && error.status === 401) void endSession(); };
 
-// ---- Orders -------------------------------------------------------------------
+/**
+ * Makes a change and says how it went. Resolves to the answer, or null if it was
+ * refused. `onFields` gets the backend's messages for single fields of a form.
+ */
+export async function act<T>(change: () => Promise<T>, done?: string | ((answer: T) => string), onFields?: (fields: Record<string, string>) => void): Promise<T | null> {
+  try {
+    const answer = await change();
+    if (done) notify(typeof done === "string" ? done : done(answer));
+    return answer;
+  } catch (error) {
+    checkSession(error);
+    onFields?.(fieldsOf(error));
+    notify(messageOf(error), true);
+    return null;
+  }
+}
+
+// ---- Reading -------------------------------------------------------------------------
+
+/** Loads one address, and keeps showing the last answer while a new page or search loads. */
+export function useAdmin<T>(path: string | null, options?: { refreshInterval?: number; revalidateOnFocus?: boolean; revalidateOnReconnect?: boolean }) {
+  const { data, error, isLoading, mutate: reload } = useSWR(path, (address) => api.get<T>(address) as Promise<Payload<T> & { lowStockLimit?: number }>, { keepPreviousData: true, onError: checkSession, ...options });
+  return { data: data?.data, page: data?.page, counts: data?.counts, lowStockLimit: data?.lowStockLimit ?? 0, error, loading: isLoading, reload };
+}
+export type Loaded<T> = ReturnType<typeof useAdmin<T>>;
+
+/** For forms: once open, what someone is typing is never replaced by a reload in the background. */
+export const whileEditing = { revalidateOnFocus: false, revalidateOnReconnect: false };
+
+/** Reloads every open list and page that starts with one of these addresses. */
+export const refresh = (...prefixes: string[]) =>
+  mutate((key) => typeof key === "string" && prefixes.some((prefix) => key.startsWith(prefix)));
+
+/** Builds an address, leaving out anything empty. */
+export function address(path: string, query: Record<string, string | number | undefined | null>) {
+  const params = new URLSearchParams(Object.entries(query).flatMap(([key, value]) => (value === undefined || value === null || value === "" ? [] : [[key, String(value)]])));
+  return params.size ? `${path}?${params}` : path;
+}
+/** For download links. The browser sends the staff session along with it. */
+export const downloadUrl = (path: string) => `${API_URL}${path}`;
+
+// ---- Shapes ---------------------------------------------------------------------------------
 
 export const allStatuses: OrderStatus[] = ["Received", "Packed", "On its way", "Delivered", "Cancelled"];
-type OrderEdit = { status?: OrderStatus; note?: string; log: { at: string; text: string }[] };
-export type AdminOrder = Order & { sample: boolean; note: string; log: OrderEdit["log"] };
+export const paymentLabels = { pending: "Awaiting payment", paid: "Paid", refunding: "Refunding", refunded: "Refunded" } as const;
+export type Payment = { id: string; provider: "paystack" | "manual"; reference: string; amount: number; status: string; createdAt: string };
+export type AdminOrder = Order & { customerId: string; note: string; log: { at: string; text: string; by: string | null }[]; payments: Payment[] };
 
-const orderEdits = createStore<Record<string, OrderEdit>>("hoc.admin.orders", {});
-
-export function useAdminOrders(): AdminOrder[] {
-  const placed = useOrders();
-  const sample = useSampleData();
-  const edits = useStore(orderEdits);
-  return useMemo(() => {
-    const merge = (order: Order, isSample: boolean): AdminOrder => {
-      const edit = edits[order.id];
-      return { ...order, status: (isSample && edit?.status) || order.status, sample: isSample, note: edit?.note ?? "", log: edit?.log ?? [] };
-    };
-    return [...placed.map((o) => merge(o, false)), ...(sample ? getSampleOrders().map((o) => merge(o, true)) : [])]
-      .sort((a, b) => b.placedAt.localeCompare(a.placedAt));
-  }, [placed, sample, edits]);
-}
-
-const editOrder = (id: string, change: (edit: OrderEdit) => OrderEdit) =>
-  orderEdits.set((all) => ({ ...all, [id]: change(all[id] ?? { log: [] }) }));
-
-export function updateStatus(orders: AdminOrder[], status: OrderStatus) {
-  const changing = orders.filter((order) => order.status !== status);
-  for (const order of changing) {
-    // Test orders share their status with the shopper's order tracking page.
-    if (!order.sample) setOrderStatus(order.id, status);
-    editOrder(order.id, (edit) => ({ ...edit, status, log: [{ at: new Date().toISOString(), text: `Status changed from ${order.status} to ${status}` }, ...edit.log] }));
-  }
-  return changing.length;
-}
-
-export function saveNote(id: string, note: string) {
-  editOrder(id, (edit) => ({ ...edit, note, log: [{ at: new Date().toISOString(), text: note ? "Note updated" : "Note removed" }, ...edit.log] }));
-}
-
-// ---- Colour requests --------------------------------------------------------------
-
-export type AdminColorRequest = ColorRequest & { sample: boolean };
-const sampleRequestEdits = createStore<Record<string, boolean>>("hoc.admin.color-requests", {});
-
-export function useAdminColorRequests(): AdminColorRequest[] {
-  const made = useColorRequests();
-  const sample = useSampleData();
-  const edits = useStore(sampleRequestEdits);
-  return useMemo(() => [
-    ...made.map((r) => ({ ...r, sample: false })),
-    ...(sample ? getSampleColorRequests().map((r) => ({ ...r, sample: true, done: edits[r.id] ?? r.done })) : []),
-  ], [made, sample, edits]);
-}
-
-export function markColorRequest(request: AdminColorRequest, done: boolean) {
-  if (request.sample) sampleRequestEdits.set((all) => ({ ...all, [request.id]: done }));
-  else setColorRequestDone(request.id, done);
-}
-
-// ---- Customers ------------------------------------------------------------------
-
-export type Customer = { id: string; name: string; email: string; phone: string; place: string; orders: AdminOrder[]; spent: number; first: string; last: string };
-
-/** Short id so an email address never appears in a page address. */
-const customerId = (email: string) =>
-  `c${([...email].reduce((hash, char) => Math.imul(hash ^ char.charCodeAt(0), 16777619), 2166136261) >>> 0).toString(36)}`;
-
-export function useCustomers(): Customer[] {
-  const orders = useAdminOrders();
-  return useMemo(() => {
-    const byEmail = new Map<string, AdminOrder[]>();
-    for (const order of orders) {
-      const email = order.customer.email.toLowerCase();
-      byEmail.set(email, [...(byEmail.get(email) ?? []), order]);
-    }
-    return [...byEmail].map(([email, theirs]) => {
-      const latest = theirs[0];
-      return {
-        id: customerId(email),
-        name: `${latest.customer.firstName} ${latest.customer.lastName}`,
-        email,
-        phone: latest.customer.phone,
-        place: `${latest.address.city}, ${latest.address.state}`,
-        orders: theirs,
-        spent: theirs.reduce((sum, order) => sum + (order.status === "Cancelled" ? 0 : order.total), 0),
-        first: theirs.at(-1)!.placedAt,
-        last: latest.placedAt,
-      };
-    });
-  }, [orders]);
-}
-
-// ---- Products ----------------------------------------------------------------------
+export type Customer = { id: string; name: string; email: string; phone: string; hasAccount: boolean; orders: number; spent: number; first: string; last: string; place: string | null };
+export type CustomerDetail = Omit<Customer, "orders"> & { orders: Order[]; orderCount: number };
 
 export const productStatuses = ["Live", "Draft", "Archived"] as const;
 export type AdminProduct = Product & {
   status: (typeof productStatuses)[number];
-  /** Null means nobody has entered stock yet. */
+  /** Null means stock isn't being counted. */
   stock: Record<string, number> | null;
-  /** Warns when a size has fewer left than this. Null or missing uses the limit in Settings. */
-  lowStockLimit?: number | null;
+  /** Warns when a size has fewer left than this. Null uses the limit in Settings. */
+  lowStockLimit: number | null;
+  createdAt: string;
+  updatedAt: string;
 };
-
-const productStore = createStore<Record<string, AdminProduct>>("hoc.admin.products", {});
-
-export function useAdminProducts(): AdminProduct[] {
-  const saved = useStore(productStore);
-  const sample = useSampleData();
-  return useMemo(() => {
-    const base = catalogProducts.map((p): AdminProduct => saved[p.key] ?? {
-      ...p,
-      status: "Live",
-      stock: sample ? Object.fromEntries(p.sizes.map((size) => [size, sampleStock(p.key, size)])) : null,
-    });
-    const added = Object.values(saved).filter((p) => !catalogProducts.some((c) => c.key === p.key));
-    return [...added, ...base];
-  }, [saved, sample]);
-}
-
-export const saveProduct = (product: AdminProduct) => productStore.set((all) => ({ ...all, [product.key]: product }));
 export const totalStock = (product: AdminProduct) => product.stock && product.sizes.reduce((sum, size) => sum + (product.stock?.[size] ?? 0), 0);
 /** Sizes with fewer left than the product's own limit, or the store's when it has none. */
 export const lowSizes = (product: AdminProduct, storeLimit: number) =>
   product.stock ? product.sizes.filter((size) => (product.stock?.[size] ?? 0) < (product.lowStockLimit ?? storeLimit)) : [];
 
-// ---- Collections, stories, discounts ------------------------------------------------
-
-export type AdminCollection = { slug: string; name: string; tagline: string; image: string; visible: boolean };
-const collectionStore = createStore<Record<string, AdminCollection>>("hoc.admin.collections", {});
-export function useAdminCollections(): AdminCollection[] {
-  const saved = useStore(collectionStore);
-  return useMemo(() => {
-    const base = catalogCollections.map((c) => saved[c.slug] ?? { ...c, visible: true });
-    return [...base, ...Object.values(saved).filter((c) => !catalogCollections.some((x) => x.slug === c.slug))];
-  }, [saved]);
-}
-
-/** Saves a collection and which products belong to it. */
-export function saveCollection(collection: AdminCollection, previousName: string | null, memberKeys: string[], products: AdminProduct[]) {
-  collectionStore.set((all) => ({ ...all, [collection.slug]: collection }));
-  for (const product of products) {
-    const others = product.collections.filter((name) => name !== previousName && name !== collection.name);
-    const next = memberKeys.includes(product.key) ? [...others, collection.name] : others;
-    if (next.length !== product.collections.length || next.some((name) => !product.collections.includes(name))) saveProduct({ ...product, collections: next });
-  }
-}
-
+export type AdminCollection = Collection & { visible: boolean };
 export type AdminStory = Story & { published: boolean };
-const storyStore = createStore<Record<string, AdminStory>>("hoc.admin.stories", {});
-export function useAdminStories(): AdminStory[] {
-  const saved = useStore(storyStore);
-  return useMemo(() => {
-    const base = catalogStories.map((s) => saved[s.slug] ?? { ...s, published: true });
-    return [...Object.values(saved).filter((s) => !catalogStories.some((x) => x.slug === s.slug)), ...base];
-  }, [saved]);
-}
-export const saveStory = (story: AdminStory) => storyStore.set((all) => ({ ...all, [story.slug]: story }));
 
 /**
  * A code is typed in at checkout. A sale lowers prices by itself, with no code.
- * Dates are whole days (YYYY-MM-DD), and the end date is included.
+ * Dates are whole days (YYYY-MM-DD) in Lagos, and the end date is included.
  */
+export const discountStatuses = ["Active", "Scheduled", "Paused", "Ended"] as const;
 export type Discount = {
   id: string;
   kind: "code" | "sale";
@@ -207,79 +147,40 @@ export type Discount = {
   minimum: number;
   /** Total uses allowed. Zero means no limit. */
   limit: number;
+  uses: number;
   oncePerCustomer: boolean;
   starts: string;
   ends: string;
   paused: boolean;
+  status: (typeof discountStatuses)[number];
 };
-const discountStore = createStore<Discount[]>("hoc.admin.discounts", []);
-export const useDiscounts = () => useStore(discountStore);
-export const saveDiscount = (discount: Discount) =>
-  discountStore.set((all) => (all.some((d) => d.id === discount.id) ? all.map((d) => (d.id === discount.id ? discount : d)) : [discount, ...all]));
-export const deleteDiscount = (id: string) => discountStore.set((all) => all.filter((d) => d.id !== id));
 
-export const isoDay = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-
-export const discountStatuses = ["Active", "Scheduled", "Paused", "Ended"] as const;
-export function discountStatus(discount: Discount): (typeof discountStatuses)[number] {
-  const today = isoDay(new Date());
-  if (discount.ends && discount.ends < today) return "Ended";
-  if (discount.paused) return "Paused";
-  return discount.starts > today ? "Scheduled" : "Active";
+/** The price in a sale, or null when the sale would skip this product because it takes off too much. */
+export function discountedPrice(price: number, { type, value }: Pick<Discount, "type" | "value">) {
+  if (type === "percent") return Math.max(1, Math.round((price * (100 - value)) / 100));
+  return type === "amount" && value < price ? price - value : null;
 }
 
-export function discountCovers({ scope, targets }: Pick<Discount, "scope" | "targets">, product: AdminProduct, collections: AdminCollection[]) {
-  if (scope === "all") return true;
-  if (scope === "products") return targets.includes(product.key);
-  return collections.some((c) => targets.includes(c.slug) && product.collections.includes(c.name));
-}
+export type Settings = { supportEmail: string | null; returnsWindowDays: number; maxQuantityPerLine: number; lowStockLimit: number; bankDetails: string | null; delivery: DeliveryOptions };
 
-export const discountedPrice = (price: number, { type, value }: Pick<Discount, "type" | "value">) =>
-  Math.max(0, Math.round(type === "percent" ? price * (1 - value / 100) : type === "amount" ? price - value : price));
+/** Today's date in Lagos, where the store's days begin and end. */
+export const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date());
 
-/** Price after the best active sale, or null when the product is not on sale. */
-export function salePrice(product: AdminProduct, discounts: Discount[], collections: AdminCollection[]) {
-  const prices = discounts
-    .filter((d) => d.kind === "sale" && discountStatus(d) === "Active" && discountCovers(d, product, collections))
-    .map((d) => discountedPrice(product.price, d));
-  return prices.length ? Math.min(...prices) : null;
-}
+// ---- Photos --------------------------------------------------------------------------------------
 
-// ---- Settings ------------------------------------------------------------------------
+export const photoTypes = ["image/jpeg", "image/png", "image/webp"];
+const MAX_BYTES = 20 * 1024 * 1024;
 
-export type Settings = Pick<typeof storeConfig, "supportEmail" | "returnsWindowDays" | "delivery"> & { lowStockLimit: number };
-const defaultSettings: Settings = {
-  lowStockLimit: 5,
-  supportEmail: storeConfig.supportEmail,
-  returnsWindowDays: storeConfig.returnsWindowDays,
-  delivery: storeConfig.delivery,
-};
-const settingsStore = createStore<Settings>("hoc.admin.settings", defaultSettings);
-/** Defaults fill in anything missing from settings saved by an older version. */
-export function useSettings(): Settings {
-  const saved = useStore(settingsStore);
-  return useMemo(() => ({ ...defaultSettings, ...saved }), [saved]);
-}
-export const saveSettings = (settings: Settings) => settingsStore.set(() => settings);
-
-/** Discards admin edits. Test orders placed in the shop are left alone. */
-export function resetAdminEdits() {
-  void deletePhotos(Object.values(productStore.read()).flatMap((product) => product.gallery));
-  orderEdits.set(() => ({}));
-  sampleRequestEdits.set(() => ({}));
-  productStore.set(() => ({}));
-  collectionStore.set(() => ({}));
-  storyStore.set(() => ({}));
-  discountStore.set(() => []);
-  settingsStore.set(settingsStore.initial);
-}
-
-export const slugify = (text: string) => text.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-
-/** Adds -2, -3 and so on until the slug is free. */
-export function uniqueSlug(text: string, taken: string[]) {
-  const base = slugify(text) || "untitled";
-  let slug = base;
-  for (let n = 2; taken.includes(slug); n++) slug = `${base}-${n}`;
-  return slug;
+/** Uploads one photo and returns its address, or a message to show. */
+export async function addPhoto(file: File): Promise<{ ref: string } | { error: string }> {
+  if (!photoTypes.includes(file.type)) return { error: `${file.name} isn’t a JPEG, PNG or WebP photo.` };
+  if (file.size > MAX_BYTES) return { error: `${file.name} is larger than 20 MB.` };
+  const form = new FormData();
+  form.append("file", file);
+  try {
+    return { ref: (await api.post<{ url: string }>("/admin/media", form)).data.url };
+  } catch (error) {
+    checkSession(error);
+    return { error: `${file.name} wasn’t uploaded. ${messageOf(error)}` };
+  }
 }

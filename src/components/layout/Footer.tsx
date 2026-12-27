@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { NewsletterForm } from "@/components/content/NewsletterForm";
 import { categoryLinks, companyLinks, helpLinks, highlightLinks } from "@/lib/navigation";
-import { palette } from "@/lib/catalog";
+import type { Color } from "@/lib/catalog";
 import styles from "./Footer.module.css";
 
 const groups = [
@@ -11,10 +11,10 @@ const groups = [
   { title: "House of Colors", links: companyLinks },
 ];
 
-export function Footer() {
+export function Footer({ colors }: { colors: Color[] }) {
   return (
     <footer className={styles.footer}>
-      <div className={styles.stripe} aria-hidden="true">{palette.map((c) => <span key={c.name} style={{ background: c.hex }} />)}</div>
+      <div className={styles.stripe} aria-hidden="true">{colors.map((c) => <span key={c.name} style={{ background: c.hex }} />)}</div>
       <div className={`container ${styles.top}`}>
         <div className={styles.signup}>
           <h2>New colours, first</h2>

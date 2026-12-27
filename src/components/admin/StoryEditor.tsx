@@ -7,10 +7,11 @@ import { PictureCard } from "@/components/content/PictureCard";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Field, SelectField, TextareaField } from "@/components/ui/Field";
 import { ArrowDownIcon, ArrowUpIcon, BookIcon, PlusIcon, TrashIcon } from "@/components/ui/icons";
-import { notify, saveStory, uniqueSlug, useAdminProducts, useAdminStories, type AdminStory } from "@/lib/admin/data";
+import { act, refresh, useAdmin, whileEditing, type AdminStory } from "@/lib/admin/data";
+import { api } from "@/lib/api";
 import { imagePath } from "@/lib/catalog";
 import { focusFirstError, readForm, type Errors } from "@/lib/validate";
-import { Card, CheckGroup, ImagePicker, PageHead, Status } from "./ui";
+import { Await, Card, Confirm, ImagePicker, PageHead, ProductPicker, Status } from "./ui";
 import styles from "./admin.module.css";
 
 const blank: AdminStory = { slug: "", title: "", kicker: "Styling", summary: "", image: "studio", alt: "", secondImage: "tailoring", secondAlt: "", sections: [{ heading: "", body: [""] }], productKeys: [], published: false };
@@ -18,15 +19,28 @@ type Section = { id: number; heading: string; body: string };
 const toSections = (story: AdminStory): Section[] => story.sections.map((s, id) => ({ id, heading: s.heading, body: s.body.join("\n\n") }));
 
 export function StoryEditor({ slug }: { slug: string }) {
-  const router = useRouter();
-  const stories = useAdminStories();
-  const products = useAdminProducts();
   const isNew = slug === "new";
-  const saved = isNew ? blank : stories.find((s) => s.slug === slug);
-  const [sections, setSections] = useState<Section[]>(() => toSections(saved ?? blank));
-  const [preview, setPreview] = useState<Pick<AdminStory, "title" | "summary" | "kicker" | "image">>(saved ?? blank);
+  const found = useAdmin<{ story: AdminStory }>(isNew ? null : `/admin/stories/${encodeURIComponent(slug)}`, whileEditing);
+  if (isNew) return <Editor saved={blank} />;
+  return (
+    <Await from={found} missing={<EmptyState icon={<BookIcon size={36} />} title="Story not found" action={<Link className="button" href="/admin/stories">All stories</Link>}>It may have been deleted.</EmptyState>}>
+      {/* A newer copy, such as after saving, starts the form again from what was saved. */}
+      {({ story }) => <Editor key={JSON.stringify(story)} saved={story} />}
+    </Await>
+  );
+}
+
+function Editor({ saved }: { saved: AdminStory }) {
+  const router = useRouter();
+  const isNew = !saved.slug;
+  const [sections, setSections] = useState<Section[]>(() => toSections(saved));
+  const [preview, setPreview] = useState<Pick<AdminStory, "title" | "summary" | "kicker">>(saved);
+  const [image, setImage] = useState(saved.image);
+  const [secondImage, setSecondImage] = useState(saved.secondImage);
+  const [products, setProducts] = useState(saved.productKeys);
+  const [busy, setBusy] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
-  if (!saved) return <EmptyState icon={<BookIcon size={36} />} title="Story not found" action={<Link className="button" href="/admin/stories">All stories</Link>}>It may have been written in another browser.</EmptyState>;
 
   const edit = (id: number, change: Partial<Section>) => setSections((all) => all.map((s) => (s.id === id ? { ...s, ...change } : s)));
   const move = (index: number, by: number) => setSections((all) => { const next = [...all]; [next[index], next[index + by]] = [next[index + by], next[index]]; return next; });
@@ -34,27 +48,31 @@ export function StoryEditor({ slug }: { slug: string }) {
   return (
     <>
       <PageHead title={isNew ? "Write a story" : <>{saved.title}<Status>{saved.published ? "Published" : "Draft"}</Status></>} back={{ href: "/admin/stories", label: "Stories" }}>
-        <button form="story" className="button small">{isNew ? "Add story" : "Save changes"}</button>
+        {!isNew && <button type="button" className="button outline small" disabled={busy} onClick={() => setDeleting(true)}>Delete</button>}
+        <button form="story" className="button small" disabled={busy}>{isNew ? "Add story" : "Save changes"}</button>
       </PageHead>
       <form id="story" noValidate className={styles.split} onChange={(event) => {
         const data = new FormData(event.currentTarget);
-        setPreview({ title: String(data.get("title")), summary: String(data.get("summary")), kicker: String(data.get("kicker")), image: String(data.get("image")) });
-      }} onSubmit={(event) => {
+        setPreview({ title: String(data.get("title")), summary: String(data.get("summary")), kicker: String(data.get("kicker")) });
+      }} onSubmit={async (event) => {
         event.preventDefault();
         const form = event.currentTarget;
         const { values, errors: found } = readForm(form, { title: "Enter a title.", kicker: "Enter a topic.", summary: "Enter a one-line summary.", alt: "Describe the photo for people who can’t see it." });
         const written = sections.filter((s) => s.heading.trim() || s.body.trim());
         if (!written.length) found[`body-${sections[0]?.id ?? 0}`] = "Write at least one section.";
+        for (const s of written) if (!s.body.trim()) found[`body-${s.id}`] = "Write something under this heading.";
         setErrors(found);
         if (Object.keys(found).length) return focusFirstError(form, found);
-        const next = isNew ? uniqueSlug(values.title, ["new", ...stories.map((s) => s.slug)]) : saved.slug;
-        saveStory({
-          ...saved, slug: next, title: values.title, kicker: values.kicker, summary: values.summary, image: values.image, alt: values.alt, published: values.published === "Published",
+        const body = {
+          title: values.title, kicker: values.kicker, summary: values.summary, image, alt: values.alt, secondImage, secondAlt: values.secondAlt, published: values.published === "Published",
           sections: written.map((s) => ({ heading: s.heading.trim(), body: s.body.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean) })),
-          productKeys: new FormData(form).getAll("products").map(String),
-        });
-        notify(isNew ? "Story added" : "Story saved");
-        if (isNew) { form.reset(); setSections(toSections(blank)); setPreview(blank); router.replace(`/admin/stories/${next}`); }
+          productKeys: products,
+        };
+        setBusy(true);
+        const answer = await act(() => (isNew ? api.post<{ story: AdminStory }>("/admin/stories", body) : api.put<{ story: AdminStory }>(`/admin/stories/${saved.slug}`, body)), isNew ? "Story added" : "Story saved", setErrors);
+        if (answer && isNew) router.replace(`/admin/stories/${answer.data.story.slug}`);
+        if (answer) await refresh("/admin/stories");
+        setBusy(false);
       }}>
         <div className={styles.stackCards}>
           <Card title="Introduction">
@@ -81,10 +99,12 @@ export function StoryEditor({ slug }: { slug: string }) {
               ))}
             </div>
           </Card>
-          <Card title="Photo">
+          <Card title="Photos">
             <div className={styles.form}>
-              <ImagePicker name="image" defaultValue={saved.image} />
-              <Field label="Photo description" name="alt" defaultValue={saved.alt} error={errors.alt} autoComplete="off" hint="Read aloud by screen readers." />
+              <ImagePicker legend="Main photo" name="image" value={image} onChange={setImage} />
+              <Field label="Main photo description" name="alt" maxLength={300} defaultValue={saved.alt} error={errors.alt} autoComplete="off" hint="Read aloud by screen readers." />
+              <ImagePicker legend="Second photo, inside the story" name="second-image" value={secondImage} onChange={setSecondImage} />
+              <Field label="Second photo description" name="secondAlt" maxLength={300} required={false} defaultValue={saved.secondAlt} error={errors.secondAlt} autoComplete="off" />
             </div>
           </Card>
         </div>
@@ -92,12 +112,18 @@ export function StoryEditor({ slug }: { slug: string }) {
           <Card title="Publishing">
             <div className={styles.form}>
               <SelectField label="Status" name="published" defaultValue={saved.published ? "Published" : "Draft"}><option>Published</option><option>Draft</option></SelectField>
-              <CheckGroup legend="Products in this story" name="products" selected={saved.productKeys} options={products.map((p) => ({ value: p.key, label: p.name }))} />
+              <ProductPicker legend="Products in this story" selected={products} onChange={setProducts} />
+              {errors.productKeys && <p className={styles.error} role="alert">{errors.productKeys}</p>}
             </div>
           </Card>
-          <Card title="How it will look"><div inert><PictureCard href="/stories" image={imagePath(preview.image)} title={preview.title || "Story title"} text={preview.summary || "One-line summary"} meta={preview.kicker} /></div></Card>
+          <Card title="How it will look"><div inert><PictureCard href="/stories" image={imagePath(image)} title={preview.title || "Story title"} text={preview.summary || "One-line summary"} meta={preview.kicker} /></div></Card>
         </div>
       </form>
+      <Confirm open={deleting} title="Delete this story?" action="Delete" onClose={() => setDeleting(false)} onConfirm={async () => {
+        setBusy(true);
+        if (await act(() => api.delete(`/admin/stories/${saved.slug}`), "Story deleted")) { router.replace("/admin/stories"); void refresh("/admin/stories?"); }
+        setBusy(false);
+      }}>This can’t be undone. To take it off the site for a while, set its status to Draft instead.</Confirm>
     </>
   );
 }

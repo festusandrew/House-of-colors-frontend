@@ -5,7 +5,7 @@ const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 /** Reads a form, trims it, and reports what is missing in plain words. */
 export function readForm(form: HTMLFormElement, required: Record<string, string>) {
   const values = Object.fromEntries(
-    [...new FormData(form)].map(([key, value]) => [key, key === "password" ? String(value) : String(value).trim()]),
+    [...new FormData(form)].map(([key, value]) => [key, ["password", "current"].includes(key) ? String(value) : String(value).trim()]),
   ) as Record<string, string>;
   const errors: Errors = {};
   for (const [name, message] of Object.entries(required)) if (!values[name]) errors[name] = message;

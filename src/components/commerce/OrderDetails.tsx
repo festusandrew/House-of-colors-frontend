@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { CheckIcon } from "@/components/ui/icons";
-import { getProduct, formatMoney, imagePath } from "@/lib/catalog";
+import { formatMoney, imagePath } from "@/lib/catalog";
 import { orderStatuses, type Order } from "@/lib/store";
 import { Totals } from "./OrderSummary";
 import styles from "./commerce.module.css";
@@ -19,27 +19,29 @@ export function OrderProgress({ order }: { order: Order }) {
   );
 }
 
+const paymentText = (order: Order) => {
+  if (order.paymentStatus === "pending") return order.status === "Cancelled" ? "Not paid" : "Waiting for payment";
+  return { paid: "Paid", refunding: "Refund on its way", refunded: "Refunded" }[order.paymentStatus];
+};
+
 export function OrderDetails({ order }: { order: Order }) {
   const { customer, address, delivery } = order;
   return (
     <div className={styles.order}>
       <ul className={styles.mini}>
-        {order.lines.map((line) => {
-          const product = getProduct(line.key);
-          return (
-            <li key={line.key + line.size}>
-              {product && <Image src={imagePath(product.gallery[0])} alt="" width={96} height={96} />}
-              <p><strong>{line.name}</strong><br />Size {line.size}<br />Qty {line.quantity} · {formatMoney(line.price * line.quantity)}</p>
-            </li>
-          );
-        })}
+        {order.lines.map((line) => (
+          <li key={line.key + line.size}>
+            <Image src={imagePath(line.image)} alt="" width={96} height={96} />
+            <p><strong>{line.name}</strong><br />{line.color}, size {line.size}<br />Qty {line.quantity} · {formatMoney(line.price * line.quantity)}</p>
+          </li>
+        ))}
       </ul>
       <div className={styles.orderFacts}>
         <div><h3>Delivering to</h3><p>{customer.firstName} {customer.lastName}<br />{address.line1}<br />{address.line2 && <>{address.line2}<br /></>}{address.city}, {address.state}</p></div>
         <div><h3>Delivery</h3><p>{delivery.label}<br />{delivery.time}</p></div>
-        <div><h3>Payment</h3><p>{order.payment === "card" ? "Card" : "Bank transfer"}<br />Test order, not charged</p></div>
+        <div><h3>Payment</h3><p>{order.payment === "card" ? "Card" : "Bank transfer"}<br />{paymentText(order)}</p></div>
       </div>
-      <Totals subtotal={order.subtotal} delivery={delivery.fee} total={order.total} />
+      <Totals subtotal={order.subtotal} discount={order.discount} delivery={delivery.fee} total={order.total} />
     </div>
   );
 }

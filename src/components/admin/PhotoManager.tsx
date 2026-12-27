@@ -3,19 +3,18 @@
 import Image from "next/image";
 import { useState } from "react";
 import { ArrowRightIcon, ChevronLeftIcon, ChevronRightIcon, PlusIcon, TrashIcon } from "@/components/ui/icons";
-import { addPhoto, photoTypes, usePhotoUrl } from "@/lib/admin/photos";
+import { addPhoto, photoTypes } from "@/lib/admin/data";
 import { imagePath } from "@/lib/catalog";
 import { photoLibrary } from "./ui";
 import styles from "./admin.module.css";
 
-const MAX_PHOTOS = 8;
+const MAX_PHOTOS = 12;
 
 function Photo({ image, index, count, onMove, onRemove }: { image: string; index: number; count: number; onMove: (by: number) => void; onRemove: () => void }) {
-  const url = usePhotoUrl(image);
   const name = `photo ${index + 1}`;
   return (
     <li>
-      {url ? <Image src={url} alt={`Photo ${index + 1}`} width={240} height={240} /> : <span className={styles.photoMissing}>Photo not found</span>}
+      <Image src={imagePath(image)} alt={`Photo ${index + 1}`} width={240} height={240} />
       {index === 0 && <b>Main photo</b>}
       <div>
         <button type="button" disabled={index === 0} onClick={() => onMove(-1)} aria-label={`Move ${name} earlier`}><ChevronLeftIcon size={18} /></button>
@@ -65,13 +64,13 @@ export function PhotoManager({ photos, onChange, error }: { photos: string[]; on
       >
         <input type="file" name="photos" accept={photoTypes.join(",")} multiple disabled={adding || room <= 0} aria-invalid={error ? true : undefined} aria-describedby="photo-help" onChange={(event) => { const files = [...(event.target.files ?? [])]; event.target.value = ""; void upload(files); }} />
         <PlusIcon size={24} />
-        <strong>{adding ? "Adding photos…" : room <= 0 ? "All 8 photo spaces are used" : "Upload photos"}</strong>
+        <strong>{adding ? "Uploading photos…" : room <= 0 ? `All ${MAX_PHOTOS} photo spaces are used` : "Upload photos"}</strong>
         <span>Choose files or drag them here</span>
       </label>
       <div role="alert">{[...(error && !photos.length ? [error] : []), ...problems].map((text) => <p key={text} className={styles.error}>{text}</p>)}</div>
-      <p id="photo-help" className={`${styles.muted} ${styles.small}`}>JPEG, PNG or WebP, up to 20 MB each. The first photo is the main one. Uploads are kept in this browser until a backend is connected.</p>
+      <p id="photo-help" className={`${styles.muted} ${styles.small}`}>JPEG, PNG or WebP, up to 20 MB each. The first photo is the main one.</p>
       <details className={styles.library}>
-        <summary>Use a photo already in the project<ArrowRightIcon size={16} /></summary>
+        <summary>Use a photo from the website<ArrowRightIcon size={16} /></summary>
         <div>{photoLibrary.filter((image) => !photos.includes(image)).map((image) => <button key={image} type="button" disabled={room <= 0} onClick={() => onChange((all) => [...all, image])} aria-label={`Add the ${image} photo`}><Image src={imagePath(image)} alt="" width={96} height={96} /></button>)}</div>
       </details>
     </div>

@@ -4,23 +4,27 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import styles from "@/components/content/content.module.css";
 import { ProductGrid } from "@/components/product/ProductGrid";
-import { collections, imagePath, productsInCollection } from "@/lib/catalog";
+import { imagePath } from "@/lib/catalog";
+import { getCollection, getCollections } from "@/lib/shop";
 
 export const instant = false;
 
-export function generateStaticParams() { return collections.map(({ slug }) => ({ slug })); }
-
-const find = (slug: string) => collections.find((c) => c.slug === slug);
+export async function generateStaticParams() {
+  const collections = await getCollections();
+  // Next.js needs at least one address, even when there are no collections. This one shows “not found”.
+  return collections.length ? collections.map(({ slug }) => ({ slug })) : [{ slug: "none" }];
+}
 
 export async function generateMetadata({ params }: PageProps<"/collections/[slug]">): Promise<Metadata> {
-  const collection = find((await params).slug);
+  const collection = (await getCollection((await params).slug))?.collection;
   return collection ? { title: collection.name, description: collection.tagline } : { title: "Not found" };
 }
 
 export default async function CollectionPage({ params }: PageProps<"/collections/[slug]">) {
-  const collection = find((await params).slug);
-  if (!collection) notFound();
-  const others = collections.filter((c) => c.slug !== collection.slug);
+  const found = await getCollection((await params).slug);
+  if (!found) notFound();
+  const { collection, products, total } = found;
+  const others = (await getCollections()).filter((c) => c.slug !== collection.slug);
   return (
     <>
       <section className={styles.splitHero}>
@@ -28,11 +32,14 @@ export default async function CollectionPage({ params }: PageProps<"/collections
         <div className={styles.splitImage}><Image src={imagePath(collection.image)} alt="" fill sizes="(max-width: 960px) 100vw, 55vw" loading="eager" fetchPriority="high" /></div>
       </section>
       <section className="container page" aria-label="Pieces in this collection">
-        <ProductGrid products={productsInCollection(collection.name)} />
-        <div className={styles.more}>
-          <h2>More collections</h2>
-          <ul>{others.map((c) => <li key={c.slug}><Link className="button outline" href={`/collections/${c.slug}`}>{c.name}</Link></li>)}</ul>
-        </div>
+        <ProductGrid products={products} />
+        {total > products.length && <p className={styles.seeAll}><Link className="button" href={`/shop?${new URLSearchParams({ collection: collection.slug })}`}>See all {total} pieces</Link></p>}
+        {others.length > 0 && (
+          <div className={styles.more}>
+            <h2>More collections</h2>
+            <ul>{others.map((c) => <li key={c.slug}><Link className="button outline" href={`/collections/${c.slug}`}>{c.name}</Link></li>)}</ul>
+          </div>
+        )}
       </section>
     </>
   );

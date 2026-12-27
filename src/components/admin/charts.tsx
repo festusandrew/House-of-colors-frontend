@@ -2,7 +2,6 @@
 
 import { useState, type ReactNode } from "react";
 import { OverviewIcon, TableIcon } from "@/components/ui/icons";
-import { useSampleData } from "@/lib/admin/data";
 import { axisTicks, compactMoney } from "@/lib/admin/metrics";
 import { formatMoney } from "@/lib/catalog";
 import styles from "./charts.module.css";
@@ -10,11 +9,10 @@ import styles from "./charts.module.css";
 /** Chart with a switch to the same numbers as a table. */
 export function ChartCard({ title, note, head, rows, children }: { title: string; note: string; head: string[]; rows: (string | number)[][]; children: ReactNode }) {
   const [table, setTable] = useState(false);
-  const sample = useSampleData();
   return (
     <figure className={styles.card}>
       <figcaption>
-        <div><h2>{title}</h2><p>{sample && "Sample data. "}{note}</p></div>
+        <div><h2>{title}</h2><p>{note}</p></div>
         <button type="button" onClick={() => setTable(!table)}>{table ? <><OverviewIcon size={18} />Chart</> : <><TableIcon size={18} />Table</>}</button>
       </figcaption>
       {table ? (

@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { PlusIcon } from "@/components/ui/icons";
-import { useAdminStories, type AdminStory } from "@/lib/admin/data";
-import { Card, DataTable, PageHead, Status, Thumb, type Column } from "./ui";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { BookIcon, DownloadIcon, PlusIcon } from "@/components/ui/icons";
+import { downloadUrl, useAdmin, type AdminStory } from "@/lib/admin/data";
+import { Await, Card, DataTable, PageHead, Status, Thumb, type Column } from "./ui";
 import styles from "./admin.module.css";
 
 const columns: Column<AdminStory>[] = [
@@ -14,11 +15,16 @@ const columns: Column<AdminStory>[] = [
 ];
 
 export function StoriesView() {
-  const stories = useAdminStories();
+  const stories = useAdmin<AdminStory[]>("/admin/stories");
   return (
     <>
-      <PageHead title="Stories"><Link className="button small" href="/admin/stories/new"><PlusIcon size={18} />Write a story</Link></PageHead>
-      <Card flush title="All stories"><DataTable label="Stories" columns={columns} rows={stories} rowKey={(s) => s.slug} empty={null} /></Card>
+      <PageHead title="Stories">
+        <a className="button outline small" href={downloadUrl("/admin/subscribers.csv")}><DownloadIcon size={18} />Newsletter subscribers</a>
+        <Link className="button small" href="/admin/stories/new"><PlusIcon size={18} />Write a story</Link>
+      </PageHead>
+      <Card flush title="All stories">
+        <Await from={stories}>{(rows) => <DataTable label="Stories" columns={columns} rows={rows} rowKey={(s) => s.slug} empty={<EmptyState icon={<BookIcon size={36} />} title="No stories yet">Write about a piece, a colour or how to wear it.</EmptyState>} />}</Await>
+      </Card>
     </>
   );
 }

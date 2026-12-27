@@ -5,65 +5,81 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { DownloadIcon, PackageIcon } from "@/components/ui/icons";
-import { downloadCsv } from "@/lib/admin/csv";
-import { allStatuses, notify, updateStatus, useAdminOrders, type AdminOrder } from "@/lib/admin/data";
-import { formatMoney } from "@/lib/catalog";
-import { formatDate, type OrderStatus } from "@/lib/store";
-import { Card, DataTable, PageHead, SearchBox, Status, Tabs, type Column } from "./ui";
+import { act, address, allStatuses, downloadUrl, notify, paymentLabels, refresh, useAdmin } from "@/lib/admin/data";
+import { api } from "@/lib/api";
+import { formatDate, formatMoney } from "@/lib/catalog";
+import type { Order, OrderStatus } from "@/lib/store";
+import { useDebounced } from "@/lib/use-debounced";
+import { Await, Card, DataTable, PageHead, SearchBox, Status, Tabs, type Column } from "./ui";
 import styles from "./admin.module.css";
 
-const units = (order: AdminOrder) => order.lines.reduce((sum, line) => sum + line.quantity, 0);
-const fullName = (order: AdminOrder) => `${order.customer.firstName} ${order.customer.lastName}`;
-
-export const orderColumns: Column<AdminOrder>[] = [
+export const orderColumns: Column<Order>[] = [
   { label: "Order", cell: (o) => <Link href={`/admin/orders/${o.id}`}>{o.id}</Link> },
-  { label: "Placed", cell: (o) => formatDate(o.placedAt), sort: (o) => o.placedAt },
-  { label: "Customer", cell: fullName, sort: fullName },
-  { label: "State", cell: (o) => o.address.state, sort: (o) => o.address.state },
+  { label: "Placed", cell: (o) => formatDate(o.placedAt), sort: (o) => o.placedAt, order: ["oldest", "newest"] },
+  { label: "Customer", cell: (o) => `${o.customer.firstName} ${o.customer.lastName}` },
+  { label: "State", cell: (o) => o.address.state },
   { label: "Status", cell: (o) => <Status>{o.status}</Status>, sort: (o) => allStatuses.indexOf(o.status) },
-  { label: "Pieces", cell: units, sort: units, align: "right" },
-  { label: "Total", cell: (o) => formatMoney(o.total), sort: (o) => o.total, align: "right" },
+  { label: "Payment", cell: (o) => (o.status === "Cancelled" && o.paymentStatus === "pending" ? "Not paid" : <Status>{paymentLabels[o.paymentStatus]}</Status>) },
+  { label: "Total", cell: (o) => formatMoney(o.total), sort: (o) => o.total, order: ["total-asc", "total-desc"], align: "right" },
 ];
+
+export const orderPages = ["/admin/orders", "/admin/overview", "/admin/customers"];
 
 export function OrdersView() {
   const params = useSearchParams();
-  const orders = useAdminOrders();
+  const status = allStatuses.find((s) => s === params.get("status")) ?? "";
+  const payment = Object.keys(paymentLabels).find((p) => p === params.get("payment")) ?? "";
   const [query, setQuery] = useState("");
+  const [listing, setListing] = useState({ page: 1, sort: "newest" });
   const [selected, setSelected] = useState<string[]>([]);
-  const status = allStatuses.find((s) => s === params.get("status")) ?? "All";
-  const needle = query.trim().toLowerCase();
-  const found = orders.filter((o) => !needle || `${o.id} ${fullName(o)} ${o.customer.email} ${o.address.city} ${o.address.state}`.toLowerCase().includes(needle));
-  const rows = status === "All" ? found : found.filter((o) => o.status === status);
-  const chosen = rows.filter((o) => selected.includes(o.id));
+  const [busy, setBusy] = useState(false);
+  const q = useDebounced(query.trim());
+  const filters = { status, payment, q };
+  const orders = useAdmin<Order[]>(address("/admin/orders", { ...filters, ...listing, limit: 20 }));
+  const counts = orders.counts;
 
-  const setStatus = (next: string) => {
-    setSelected([]);
-    window.history.replaceState(null, "", next === "All" ? "/admin/orders" : `/admin/orders?${new URLSearchParams({ status: next })}`);
+  const startOver = () => { setSelected([]); setListing((now) => ({ ...now, page: 1 })); };
+  const filter = (change: Partial<typeof filters>) => {
+    startOver();
+    window.history.replaceState(null, "", address("/admin/orders", { status, payment, ...change }));
   };
-  const move = (next: OrderStatus) => {
-    const changed = updateStatus(chosen, next);
-    setSelected([]);
-    notify(`${changed} ${changed === 1 ? "order" : "orders"} marked ${next.toLowerCase()}`);
+  const move = async (next: OrderStatus) => {
+    setBusy(true);
+    const answer = await act(() => api.post<{ changed: number; failed: { number: string; message: string }[] }>("/admin/orders/status", { numbers: selected, status: next }));
+    if (answer) {
+      const { changed, failed } = answer.data;
+      const done = changed ? `${changed} ${changed === 1 ? "order" : "orders"} marked ${next.toLowerCase()}.` : failed.length ? "" : `Already ${next.toLowerCase()}.`;
+      notify(failed.length ? `${done && `${done} `}${failed.length} not changed. ${failed[0].message}${failed.length > 1 ? ` And ${failed.length - 1} more.` : ""}` : done, failed.length > 0);
+      setSelected(failed.map((f) => f.number));
+      await refresh(...orderPages);
+    }
+    setBusy(false);
   };
 
   return (
     <>
-      <PageHead title="Orders">
-        <button type="button" className="button outline small" disabled={!rows.length} onClick={() => downloadCsv("house-of-colors-orders", ["Order", "Placed", "Customer", "Email", "City", "State", "Status", "Pieces", "Subtotal", "Delivery", "Total"], rows.map((o) => [o.id, o.placedAt, fullName(o), o.customer.email, o.address.city, o.address.state, o.status, units(o), o.subtotal, o.delivery.fee, o.total]))}><DownloadIcon size={18} />Download CSV</button>
-      </PageHead>
+      <PageHead title="Orders"><a className="button outline small" href={downloadUrl(address("/admin/orders.csv", filters))}><DownloadIcon size={18} />Download CSV</a></PageHead>
       <Card flush>
         <div className={styles.toolbar}>
-          <Tabs label="Order status" value={status} onChange={setStatus} options={[{ value: "All" as string, label: "All", count: found.length }, ...allStatuses.map((s) => ({ value: s as string, label: s, count: found.filter((o) => o.status === s).length }))]} />
-          <SearchBox label="Search orders" value={query} onChange={setQuery} />
+          <Tabs label="Order status" value={status} onChange={(next) => filter({ status: next })} options={[{ value: "" as typeof status, label: "All", count: counts && Object.values(counts).reduce((a, b) => a + b, 0) }, ...allStatuses.map((s) => ({ value: s, label: s, count: counts?.[s] }))]} />
+          <div className={styles.filters}>
+            <select className={styles.select} aria-label="Payment" value={payment} onChange={(e) => filter({ payment: e.target.value })}>
+              <option value="">Any payment</option>
+              {Object.entries(paymentLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+            <SearchBox label="Search orders" value={query} onChange={(next) => { setQuery(next); startOver(); }} />
+          </div>
         </div>
-        {chosen.length > 0 && (
+        {selected.length > 0 && (
           <div className={styles.bulk}>
-            <p>{chosen.length} selected</p>
-            {(["Packed", "On its way", "Delivered"] as const).map((s) => <button key={s} type="button" className="button outline small" onClick={() => move(s)}>Mark {s.toLowerCase()}</button>)}
+            <p>{selected.length} selected</p>
+            {(["Packed", "On its way", "Delivered"] as const).map((s) => <button key={s} type="button" className="button outline small" disabled={busy} onClick={() => move(s)}>Mark {s.toLowerCase()}</button>)}
           </div>
         )}
-        <DataTable key={status + needle} label="Orders" columns={orderColumns} rows={rows} rowKey={(o) => o.id} selection={{ selected, onChange: setSelected }}
-          empty={<EmptyState icon={<PackageIcon size={36} />} title="No orders here">{needle || status !== "All" ? "Try another status or search." : "Orders placed in the store will show up here."}</EmptyState>} />
+        <Await from={orders}>{(rows) => (
+          <DataTable label="Orders" columns={orderColumns} rows={rows} rowKey={(o) => o.id} selection={{ selected, onChange: (keys) => setSelected(keys.slice(0, 100)) }} remote={{ info: orders.page, listing, onChange: setListing }}
+            empty={<EmptyState icon={<PackageIcon size={36} />} title="No orders here">{q || status || payment ? "Try another status, payment or search." : "Orders placed in the store will show up here."}</EmptyState>} />
+        )}</Await>
       </Card>
     </>
   );

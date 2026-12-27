@@ -5,16 +5,17 @@ import { useState } from "react";
 import { Accordion } from "@/components/ui/Accordion";
 import { Field, TextareaField } from "@/components/ui/Field";
 import { PackageIcon, ReturnIcon, RulerIcon, SearchIcon, TruckIcon } from "@/components/ui/icons";
-import { sendForm } from "@/lib/api";
+import { useShop } from "@/components/layout/ShopProvider";
+import { api, fieldsOf, messageOf } from "@/lib/api";
 import { formatMoney } from "@/lib/catalog";
-import { deliveryQuote, storeConfig } from "@/lib/store-config";
+import { deliveryQuote, type StoreSettings } from "@/lib/store-config";
 import { focusFirstError, readForm, type Errors } from "@/lib/validate";
 import styles from "./content.module.css";
 
-const lagos = deliveryQuote("standard", "Lagos");
-const nationwide = deliveryQuote("standard", "");
-
-const faqs = [
+function faqs({ delivery, returnsWindowDays }: StoreSettings) {
+  const lagos = deliveryQuote(delivery, "standard", "Lagos");
+  const nationwide = deliveryQuote(delivery, "standard", "");
+  return [
   { topic: "Orders", items: [
     ["How do I track my order?", "Go to Track an order and enter your order number and the email you used at checkout."],
     ["Can I change or cancel an order?", "Send us a message with your order number as soon as you can. We can change an order until it has been packed."],
@@ -23,12 +24,13 @@ const faqs = [
     ["How much is delivery?", `Standard delivery is ${formatMoney(lagos.fee)} within Lagos and ${formatMoney(nationwide.fee)} elsewhere in Nigeria. Express options are shown at checkout.`],
     ["How long will it take?", `Standard delivery takes ${lagos.time} in Lagos and ${nationwide.time} elsewhere in Nigeria.`],
   ] },
-  { topic: "Returns", items: [["What can I send back?", `Unworn pieces with their tags, within ${storeConfig.returnsWindowDays} days of delivery.`]] },
+  { topic: "Returns", items: [["What can I send back?", `Unworn pieces with their tags, within ${returnsWindowDays} days of delivery.`]] },
   { topic: "Sizing", items: [
     ["How do I find my size?", "Measure your chest, waist and hips, then compare them with the size guide. Each product page also lists the fit."],
     ["What do the fits mean?", "Boxy is straight and roomy. Relaxed has ease through the body. Tailored follows your shape with structure. Fitted sits close."],
   ] },
-];
+  ];
+}
 
 const quick = [
   { href: "/track-order", label: "Track an order", icon: <PackageIcon size={28} /> },
@@ -37,19 +39,14 @@ const quick = [
   { href: "/size-guide", label: "Find your size", icon: <RulerIcon size={28} /> },
 ];
 
-const replies = {
-  sent: "Thanks. Your message is with the store team.",
-  failed: "That didn’t send. Please try again in a moment.",
-  "not-connected": "Preview site: messages aren’t connected yet, so this wasn’t sent.",
-};
-
 export function HelpView() {
+  const { settings } = useShop();
   const [query, setQuery] = useState("");
   const [errors, setErrors] = useState<Errors>({});
-  const [reply, setReply] = useState<keyof typeof replies | null>(null);
+  const [reply, setReply] = useState("");
   const [busy, setBusy] = useState(false);
   const needle = query.trim().toLowerCase();
-  const matches = faqs
+  const matches = faqs(settings)
     .map((group) => ({ ...group, items: group.items.filter((item) => `${group.topic} ${item.join(" ")}`.toLowerCase().includes(needle)) }))
     .filter((group) => group.items.length);
 
@@ -68,26 +65,31 @@ export function HelpView() {
         </section>
         <section id="contact" aria-labelledby="contact-title">
           <h2 id="contact-title">Send a message</h2>
-          {storeConfig.supportEmail && <p>Or email <a className="text-link" href={`mailto:${storeConfig.supportEmail}`}>{storeConfig.supportEmail}</a>.</p>}
+          {settings.supportEmail && <p>Or email <a className="text-link" href={`mailto:${settings.supportEmail}`}>{settings.supportEmail}</a>.</p>}
           <form className="stack" noValidate onSubmit={async (event) => {
             event.preventDefault();
             const form = event.currentTarget;
             const { values, errors: found, ok } = readForm(form, { name: "Enter your name.", email: "Enter your email so we can reply.", message: "Tell us what you need help with." });
             setErrors(found);
-            setReply(null);
+            setReply("");
             if (!ok) return focusFirstError(form, found);
             setBusy(true);
-            const result = await sendForm("/contact", values);
+            try {
+              await api.post("/contact", values);
+              setReply("Thanks. Your message is with the store team.");
+              form.reset();
+            } catch (error) {
+              setErrors(fieldsOf(error));
+              setReply(messageOf(error));
+            }
             setBusy(false);
-            setReply(result);
-            if (result === "sent") form.reset();
           }}>
             <Field label="Name" name="name" autoComplete="name" error={errors.name} />
             <Field label="Email" name="email" type="email" autoComplete="email" error={errors.email} />
             <Field label="Order number" name="orderId" required={false} autoComplete="off" />
             <TextareaField label="Message" name="message" error={errors.message} />
             <button className="button" disabled={busy}>Send message</button>
-            <p role="status" className={styles.reply}>{reply && replies[reply]}</p>
+            <p role="status" className={styles.reply}>{reply}</p>
           </form>
         </section>
       </div>
