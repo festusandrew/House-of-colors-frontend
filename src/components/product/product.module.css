@@ -28,8 +28,22 @@
 .info h1 { font-size: clamp(26px, 2.2vw, 34px); font-weight: 600; margin: 0 0 4px; }
 .info .subtitle { margin: 0; font-weight: 500; }
 .price { font-size: 20px; font-weight: 600; margin: 18px 0; }
-.colorLine { display: flex; align-items: center; gap: 12px; margin: 0 0 24px; padding: 12px 14px; border-radius: 10px; background: var(--wash); font-weight: 500; }
-.colorLine span { width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgb(0 0 0 / .15); }
+.colorLine { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin: 0 0 24px; padding: 12px 14px; border-radius: 10px; background: var(--wash); font-weight: 500; }
+.colorLine > button { margin-left: auto; font-size: 15px; }
+.colorLine > span { width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgb(0 0 0 / .15); }
+.requestColors { border: 0; margin: 0; padding: 0; min-width: 0; }
+.requestColors legend { padding: 0; margin-bottom: 10px; font-size: 14px; font-weight: 500; }
+.requestColors > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 8px; }
+.requestColors label { position: relative; display: block; }
+.requestColors input[type="radio"] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.requestColors label > span { display: flex; align-items: center; gap: 10px; min-height: 48px; height: 100%; line-height: 1.2; padding: 8px 12px; border: 1px solid #b9b9b9; border-radius: 8px; font-weight: 500; }
+.requestColors i { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 1px solid rgb(0 0 0 / .18); }
+.requestColors label:last-child i { border-style: dashed; border-color: #6b6b6b; }
+.requestColors label:hover > span { border-color: var(--ink); }
+.requestColors input:checked + span { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.requestColors input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 3px; }
+.requestColors[data-invalid] label > span { border-color: var(--danger); }
+.requestColors p { margin: 8px 0 0; color: var(--danger); font-size: 14px; }
 .description { font-size: 17px; line-height: 1.65; margin: 32px 0 8px; }
 .facts { margin: 0 0 24px; padding-left: 20px; line-height: 1.9; }
 

@@ -3,11 +3,11 @@
 import { useMemo } from "react";
 import { isBackendConnected } from "@/lib/api";
 import { collections as catalogCollections, products as catalogProducts, type Product } from "@/lib/catalog";
-import { createStore, setOrderStatus, useOrders, useStore, type Order, type OrderStatus } from "@/lib/store";
+import { createStore, setColorRequestDone, setOrderStatus, useColorRequests, useOrders, useStore, type ColorRequest, type Order, type OrderStatus } from "@/lib/store";
 import { storeConfig } from "@/lib/store-config";
 import { stories as catalogStories, type Story } from "@/lib/stories";
 import { deletePhotos } from "./photos";
-import { getSampleOrders, sampleStock } from "./sample";
+import { getSampleColorRequests, getSampleOrders, sampleStock } from "./sample";
 
 /**
  * Everything the admin reads and changes. Edits are kept in this browser only
@@ -69,6 +69,26 @@ export function updateStatus(orders: AdminOrder[], status: OrderStatus) {
 
 export function saveNote(id: string, note: string) {
   editOrder(id, (edit) => ({ ...edit, note, log: [{ at: new Date().toISOString(), text: note ? "Note updated" : "Note removed" }, ...edit.log] }));
+}
+
+// ---- Colour requests --------------------------------------------------------------
+
+export type AdminColorRequest = ColorRequest & { sample: boolean };
+const sampleRequestEdits = createStore<Record<string, boolean>>("hoc.admin.color-requests", {});
+
+export function useAdminColorRequests(): AdminColorRequest[] {
+  const made = useColorRequests();
+  const sample = useSampleData();
+  const edits = useStore(sampleRequestEdits);
+  return useMemo(() => [
+    ...made.map((r) => ({ ...r, sample: false })),
+    ...(sample ? getSampleColorRequests().map((r) => ({ ...r, sample: true, done: edits[r.id] ?? r.done })) : []),
+  ], [made, sample, edits]);
+}
+
+export function markColorRequest(request: AdminColorRequest, done: boolean) {
+  if (request.sample) sampleRequestEdits.set((all) => ({ ...all, [request.id]: done }));
+  else setColorRequestDone(request.id, done);
 }
 
 // ---- Customers ------------------------------------------------------------------
@@ -246,6 +266,7 @@ export const saveSettings = (settings: Settings) => settingsStore.set(() => sett
 export function resetAdminEdits() {
   void deletePhotos(Object.values(productStore.read()).flatMap((product) => product.gallery));
   orderEdits.set(() => ({}));
+  sampleRequestEdits.set(() => ({}));
   productStore.set(() => ({}));
   collectionStore.set(() => ({}));
   storyStore.set(() => ({}));

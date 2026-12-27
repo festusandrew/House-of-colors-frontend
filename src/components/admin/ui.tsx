@@ -28,7 +28,7 @@ export function Card({ title, action, flush, children }: { title?: string; actio
 }
 
 const tones: Record<string, string> = {
-  Received: "blue", Packed: "amber", "On its way": "amber", Delivered: "green", Cancelled: "grey",
+  Received: "blue", New: "blue", Done: "grey", Packed: "amber", "On its way": "amber", Delivered: "green", Cancelled: "grey",
   Live: "green", Draft: "grey", Archived: "grey", Published: "green", Visible: "green", Hidden: "grey",
   Active: "green", Scheduled: "blue", Paused: "grey", Ended: "grey", "Out of stock": "red", "Low stock": "amber",
 };

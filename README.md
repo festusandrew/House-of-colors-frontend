@@ -30,7 +30,7 @@ There is no backend yet. Orders, accounts and favourites stay in the shopper's b
 
 ## Admin
 
-`/admin` covers orders, products, customers, collections, stories, discounts and settings, with a sales overview.
+`/admin` covers orders, products, colour requests, customers, collections, stories, discounts and settings, with a sales overview.
 
 - **The sign-in screen is a design preview and protects nothing.** Add real sign-in, checked on a server, before connecting real data.
 - Sample orders, customers and stock are invented and labelled in the admin. Hide them from the yellow bar or in Settings. Test orders placed in the store appear alongside them.
@@ -39,7 +39,7 @@ There is no backend yet. Orders, accounts and favourites stay in the shopper's b
 
 ## Settings
 
-- `NEXT_PUBLIC_API_URL`: backend address. Setting it makes the newsletter and contact forms send to `/newsletter` and `/contact`.
+- `NEXT_PUBLIC_API_URL`: backend address. Setting it makes the newsletter, contact and colour request forms send to it.
 - `NEXT_PUBLIC_SITE_URL`: public address, used in the sitemap and share images.
 
 ## Before launch

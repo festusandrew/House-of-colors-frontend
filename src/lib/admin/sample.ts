@@ -1,5 +1,5 @@
 import { products } from "@/lib/catalog";
-import type { Order, OrderStatus } from "@/lib/store";
+import type { ColorRequest, Order, OrderStatus } from "@/lib/store";
 import { deliveryQuote, type DeliveryMethod } from "@/lib/store-config";
 
 /**
@@ -93,6 +93,19 @@ export function getSampleOrders(): Order[] {
   }
   cache = { day: today, orders };
   return orders;
+}
+
+/** Invented colour requests. Some repeat, so the most wanted list has an order. */
+export function getSampleColorRequests(): ColorRequest[] {
+  const wanted = [["tee", "Cobalt"], ["linen", "Wine Red"], ["tee", "Cobalt"], ["midi", "Burnt Orange"], ["pleat", "Black"], ["tee", "Olive"], ["midi", "Burnt Orange"], ["column", "Emerald"], ["tee", "Cobalt"], ["linen", "Wine Red"], ["utility", "Ink Navy"]];
+  const notes: Record<number, string> = { 1: "For a wedding in March.", 4: "A true black, please." };
+  const today = new Date().setHours(9, 0, 0, 0);
+  return wanted.flatMap(([key, color], i) => {
+    const product = products.find((p) => p.key === key);
+    if (!product || product.color === color) return [];
+    const { firstName, lastName } = person(i * 11 + 3);
+    return { id: `sample-${i}`, at: new Date(today - (i * 2 + 1) * DAY).toISOString(), key, color, size: i % 3 ? product.sizes[i % product.sizes.length] : "", email: `${firstName}.${lastName}@example.com`.toLowerCase(), note: notes[i] ?? "", done: i > 8 };
+  });
 }
 
 /** Sample stock per size, fixed so the low-stock list has something to show. */

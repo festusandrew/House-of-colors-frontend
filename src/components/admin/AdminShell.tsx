@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { Drawer } from "@/components/ui/Drawer";
-import { BookIcon, CheckIcon, CloseIcon, ExternalIcon, GridIcon, HangerIcon, MenuIcon, OverviewIcon, PackageIcon, SearchIcon, SettingsIcon, SignOutIcon, TagIcon, UsersIcon } from "@/components/ui/icons";
+import { BookIcon, CheckIcon, CloseIcon, ExternalIcon, GridIcon, HangerIcon, MenuIcon, OverviewIcon, PackageIcon, PaletteIcon, SearchIcon, SettingsIcon, SignOutIcon, TagIcon, UsersIcon } from "@/components/ui/icons";
 import { palette } from "@/lib/catalog";
 import { dismissToast, setSampleData, signOutStaff, useAdminOrders, useSampleData, useStaff, useToast, type Staff } from "@/lib/admin/data";
 import { useHydrated } from "@/lib/store";
@@ -17,6 +17,7 @@ const sections = [
   { href: "/admin", label: "Overview", icon: <OverviewIcon size={22} /> },
   { href: "/admin/orders", label: "Orders", icon: <PackageIcon size={22} /> },
   { href: "/admin/products", label: "Products", icon: <HangerIcon size={22} /> },
+  { href: "/admin/color-requests", label: "Colour requests", icon: <PaletteIcon size={22} /> },
   { href: "/admin/customers", label: "Customers", icon: <UsersIcon size={22} /> },
   { href: "/admin/collections", label: "Collections", icon: <GridIcon size={22} /> },
   { href: "/admin/stories", label: "Stories", icon: <BookIcon size={22} /> },

@@ -186,5 +186,19 @@ export function setOrderStatus(id: string, status: OrderStatus) {
   ordersStore.set((orders) => orders.map((order) => (order.id === id ? { ...order, status } : order)));
 }
 
+// ---- Colour requests ---------------------------------------------------------
+
+/** A shopper asking for a product in a colour it does not come in. */
+export type ColorRequest = { id: string; at: string; key: string; color: string; size: string; email: string; note: string; done: boolean };
+const colorRequestStore = createStore<ColorRequest[]>("hoc.color-requests", []);
+export const useColorRequests = () => useStore(colorRequestStore);
+
+/** Asking again for the same product and colour updates the first request. */
+export function saveColorRequest(details: Pick<ColorRequest, "key" | "color" | "size" | "email" | "note">) {
+  const same = (r: ColorRequest) => r.key === details.key && r.email.toLowerCase() === details.email.toLowerCase() && r.color.toLowerCase() === details.color.toLowerCase();
+  colorRequestStore.set((all) => [{ ...details, id: crypto.randomUUID(), at: new Date().toISOString(), done: false }, ...all.filter((r) => !same(r))]);
+}
+export const setColorRequestDone = (id: string, done: boolean) => colorRequestStore.set((all) => all.map((r) => (r.id === id ? { ...r, done } : r)));
+
 export const formatDate = (iso: string) =>
   new Intl.DateTimeFormat("en-NG", { day: "numeric", month: "long", year: "numeric" }).format(new Date(iso));

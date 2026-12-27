@@ -38,6 +38,7 @@
 .price strong { font-weight: 600; color: var(--vermilion); }
 .twoLine { display: grid; }
 .twoLine span { font-size: 14px; color: var(--muted); }
+.twoLine > .productCell { font-size: inherit; color: inherit; }
 .rowActions { display: flex; gap: 14px; }
 .toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px 20px; padding: 0 24px 16px; }
 .tabs { display: flex; gap: 4px; max-width: 100%; overflow-x: auto; }
@@ -66,6 +67,7 @@
 .table a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .check { width: 46px; }
 .check input { display: block; width: 18px; height: 18px; margin: 0; accent-color: var(--ink); }
+.swatch { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 1px solid rgb(0 0 0 / .18); }
 .productCell { display: flex; align-items: center; gap: 12px; }
 .wrapCell { display: block; min-width: 240px; white-space: normal; }
 .pager { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 12px 24px; border-top: 1px solid var(--line); }

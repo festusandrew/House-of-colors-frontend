@@ -1,4 +1,4 @@
-const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api").replace(/\/$/, "");
+const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api").replace(/\/$/, "");
 
 export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${API_URL}${path}`, {
@@ -25,9 +25,8 @@ export const isBackendConnected = Boolean(process.env.NEXT_PUBLIC_API_URL);
 /**
  * Sends a simple form to the backend. Returns "not-connected" when there is no
  * backend, so forms never claim to have sent something they did not.
- * The paths (/newsletter, /contact) are assumptions to match to the real API.
  */
-export async function sendForm(path: "/newsletter" | "/contact", data: Record<string, string>) {
+export async function sendForm(path: "/newsletter" | "/contact" | `/products/${string}/color-requests`, data: Record<string, string>) {
   if (!isBackendConnected) return "not-connected" as const;
   try {
     await apiRequest(path, { method: "POST", body: JSON.stringify(data) });

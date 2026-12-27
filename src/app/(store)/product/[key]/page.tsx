@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BuyBox } from "@/components/product/BuyBox";
+import { ColorRequest } from "@/components/product/ColorRequest";
 import { Gallery, type GalleryImage } from "@/components/product/Gallery";
 import { ProductCard } from "@/components/product/ProductCard";
 import styles from "@/components/product/product.module.css";
@@ -43,7 +44,7 @@ export default async function ProductPage({ params }: PageProps<"/product/[key]"
           <h1>{product.name}</h1>
           <p className={`${styles.subtitle} muted`}>{product.subtitle}</p>
           <p className={styles.price}>{formatMoney(product.price)}</p>
-          <p className={styles.colorLine}><span style={{ background: product.colorHex }} />{product.color}</p>
+          <div className={styles.colorLine}><span style={{ background: product.colorHex }} />{product.color}<ColorRequest product={product} /></div>
           <BuyBox product={product} />
           <p className={styles.description}>{product.description}</p>
           <ul className={styles.facts}>
