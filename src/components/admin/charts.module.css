@@ -1,0 +1,46 @@
+.card { min-width: 0; margin: 0; padding: 22px 24px 24px; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
+.card figcaption { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 20px; }
+.card h2 { margin: 0; font-size: 18px; font-weight: 600; }
+.card figcaption p { margin: 2px 0 0; font-size: 14px; color: var(--muted); }
+.card figcaption button { display: flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 12px; border: 1px solid #cfcfcf; border-radius: 18px; background: #fff; font-size: 14px; font-weight: 500; }
+.card figcaption button:hover { border-color: var(--ink); }
+.table { max-height: 300px; overflow: auto; }
+.table table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.table th, .table td { padding: 8px 0; border-bottom: 1px solid var(--line); text-align: right; font-weight: 400; }
+.table th:first-child { text-align: left; }
+.table thead th { position: sticky; top: 0; background: #fff; color: var(--muted); font-weight: 500; }
+
+.trend { display: grid; grid-template-columns: 58px minmax(0, 1fr); grid-template-rows: 250px 26px; border-radius: 6px; padding-top: 8px; }
+.yAxis { position: relative; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.yAxis span { position: absolute; right: 12px; translate: 0 -50%; }
+.plot { position: relative; touch-action: pan-y; }
+.plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.grid { position: absolute; left: 0; right: 0; height: 1px; background: #ececec; }
+.area { fill: var(--cobalt); opacity: .1; }
+.line { fill: none; stroke: var(--cobalt); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.crosshair { position: absolute; top: 0; bottom: 0; width: 1px; background: #9a9a9a; }
+.dot { position: absolute; width: 14px; height: 14px; translate: -50% -50%; border: 2px solid #fff; border-radius: 50%; background: var(--cobalt); }
+.tip, .barTip { z-index: 2; display: grid; padding: 10px 14px; border-radius: 8px; background: #fff; box-shadow: 0 4px 20px rgb(0 0 0 / .18); font-size: 14px; color: var(--muted); white-space: nowrap; pointer-events: none; }
+.tip { position: absolute; top: 4px; margin-left: 12px; }
+.tip[data-flip] { translate: -100% 0; margin-left: -12px; }
+.tip strong, .barTip strong { font-size: 16px; font-weight: 600; color: var(--ink); }
+.xAxis { position: relative; grid-column: 2; font-size: 13px; color: var(--muted); }
+.xAxis span { position: absolute; bottom: 0; translate: -50% 0; white-space: nowrap; }
+.xAxis span:first-child { translate: 0 0; }
+.xAxis span:last-child { translate: -100% 0; }
+
+.bars { display: grid; gap: 4px; list-style: none; margin: 0; padding: 0; }
+.bars li { position: relative; display: grid; grid-template-columns: 122px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 42px; border-radius: 6px; }
+.barName { display: flex; align-items: center; gap: 9px; font-size: 15px; }
+.barName i { flex: none; width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgb(0 0 0 / .18); }
+.barTrack { display: flex; align-items: center; gap: 8px; padding-right: 64px; }
+.barTrack i { flex: none; height: 18px; border-radius: 0 4px 4px 0; background: var(--cobalt); }
+.barTrack b { font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.bars li:hover .barTrack i, .bars li:focus-visible .barTrack i { background: #3f68d0; }
+.barTip { position: absolute; right: 0; bottom: 100%; visibility: hidden; }
+.bars li:hover .barTip, .bars li:focus-visible .barTip { visibility: visible; }
+@media (max-width: 600px) {
+  .card { padding: 18px 16px 20px; }
+  .trend { grid-template-columns: 50px minmax(0, 1fr); grid-template-rows: 200px 26px; }
+  .xAxis span:is(:nth-child(even), :nth-child(5)):not(:last-child) { display: none; }
+}

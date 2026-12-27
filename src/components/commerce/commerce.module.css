@@ -59,6 +59,7 @@
 .progress span { position: relative; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--line); background: #fff; }
 .progress [data-done] { color: var(--ink); font-weight: 500; }
 .progress [data-done] span { background: var(--ink); border-color: var(--ink); color: #fff; }
+.cancelled { margin: 0 0 32px; padding: 14px 16px; border-radius: 10px; background: var(--wash); font-weight: 500; }
 .buttonRow { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 36px; }
 .lookup { margin-top: 40px; }
 .lookup h2 { font-size: 24px; margin: 0 0 24px; }

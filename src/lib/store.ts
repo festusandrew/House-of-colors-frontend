@@ -9,7 +9,7 @@ import { storeConfig, type DeliveryMethod } from "./store-config";
  * connected. Components only use the hooks and actions exported here, so the
  * storage can be swapped for API calls without touching the pages.
  */
-function createStore<T>(key: string | null, initial: T) {
+export function createStore<T>(key: string | null, initial: T) {
   let value = initial;
   let loaded = false;
   const listeners = new Set<() => void>();
@@ -58,7 +58,7 @@ function createStore<T>(key: string | null, initial: T) {
   };
 }
 
-function useStore<T>(store: ReturnType<typeof createStore<T>>) {
+export function useStore<T>(store: ReturnType<typeof createStore<T>>) {
   return useSyncExternalStore(store.subscribe, store.read, store.initial);
 }
 
@@ -145,7 +145,7 @@ export const signOut = () => profileStore.set(() => null);
 // ---- Orders ----------------------------------------------------------------
 
 export const orderStatuses = ["Received", "Packed", "On its way", "Delivered"] as const;
-export type OrderStatus = (typeof orderStatuses)[number];
+export type OrderStatus = (typeof orderStatuses)[number] | "Cancelled";
 export type Order = {
   id: string;
   placedAt: string;

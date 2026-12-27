@@ -1,8 +1,8 @@
-import type { Metadata } from "next";
-import { AdminView } from "@/components/commerce/AdminView";
+import { OverviewView } from "@/components/admin/OverviewView";
 
-export const metadata: Metadata = { title: "Store admin", robots: { index: false } };
+// The sign-in gate decides whether this page renders, so instant checks don’t apply.
+export const instant = false;
 
 export default function Page() {
-  return <AdminView />;
+  return <OverviewView />;
 }

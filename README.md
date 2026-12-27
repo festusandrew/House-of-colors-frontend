@@ -26,7 +26,16 @@ Then open http://localhost:3000.
 
 ## Preview limits
 
-There is no backend yet. Orders, accounts and favourites stay in the shopper's browser, no payment is taken, and forms say they are not connected. `/admin` has no sign-in, so add one before it shows real data.
+There is no backend yet. Orders, accounts and favourites stay in the shopper's browser, no payment is taken, and forms say they are not connected.
+
+## Admin
+
+`/admin` covers orders, products, customers, collections, stories, discounts and settings, with a sales overview.
+
+- **The sign-in screen is a design preview and protects nothing.** Add real sign-in, checked on a server, before connecting real data.
+- Sample orders, customers and stock are invented and labelled in the admin. Hide them from the yellow bar or in Settings. Test orders placed in the store appear alongside them.
+- Changes are kept in the current browser: uploaded product photos in IndexedDB, everything else in localStorage. They do not reach the store, which reads `src/lib/catalog.ts` and `src/lib/store-config.ts`.
+- To connect a backend, replace the hooks and actions in `src/lib/admin/data.ts` and `src/lib/admin/photos.ts`. The pages only use what those files export.
 
 ## Settings
 

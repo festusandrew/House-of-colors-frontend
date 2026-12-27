@@ -6,6 +6,7 @@ import { Totals } from "./OrderSummary";
 import styles from "./commerce.module.css";
 
 export function OrderProgress({ order }: { order: Order }) {
+  if (order.status === "Cancelled") return <p className={styles.cancelled}>This order was cancelled.</p>;
   const current = orderStatuses.indexOf(order.status);
   return (
     <ol className={styles.progress} aria-label={`Order status: ${order.status}`}>

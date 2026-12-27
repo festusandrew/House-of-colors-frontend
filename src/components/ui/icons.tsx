@@ -50,3 +50,13 @@ export const UsersIcon = icon("Users", <><circle cx="9" cy="8.5" r="3.25" /><pat
 export const TagIcon = icon("Tag", <><path d="M3.75 3.75h8.5l8 8-8.5 8.5-8-8z" /><circle cx="8" cy="8" r="1.25" /></>);
 export const BookIcon = icon("Book", <path d="M12 6.5c-2-1.5-4.75-2-8.25-2v13.25c3.5 0 6.25.5 8.25 2 2-1.5 4.75-2 8.25-2V4.5c-3.5 0-6.25.5-8.25 2ZM12 6.75v12.5" />);
 export const HangerIcon = icon("Hanger", <path d="M9.75 6.5a2.25 2.25 0 1 1 3.4 1.95c-.7.4-1.15.9-1.15 1.8L3.25 16v2.25h17.5V16L12 10.25" />);
+export const OverviewIcon = icon("Overview", <path d="M4 20V11M9.35 20V4M14.65 20v-6.5M20 20V8" />);
+export const SettingsIcon = icon("Settings", <><circle cx="12" cy="12" r="3" /><path d="M12 3.25v3M12 17.75v3M3.25 12h3M17.75 12h3M5.8 5.8l2.15 2.15M16.05 16.05l2.15 2.15M18.2 5.8l-2.15 2.15M7.95 16.05 5.8 18.2" /></>);
+export const ExternalIcon = icon("External", <path d="M13.5 4.5h6v6M19 5l-8 8M10 5.75H4.75v13.5h13.5V14" />);
+export const DownloadIcon = icon("Download", <path d="M12 4v11M7 10.5l5 5 5-5M4.5 19.75h15" />);
+export const PrintIcon = icon("Print", <path d="M7 9V3.75h10V9M7 17H3.75V9h16.5v8H17M7 14h10v6.25H7z" />);
+export const AlertIcon = icon("Alert", <path d="M12 4 2.9 19.75h18.2zM12 10v4.5M12 17v.1" />);
+export const ArrowUpIcon = icon("ArrowUp", <path d="M12 19.5V5M6 10.75l6-6 6 6" />);
+export const ArrowDownIcon = icon("ArrowDown", <path d="M12 4.5V19M6 13.25l6 6 6-6" />);
+export const SignOutIcon = icon("SignOut", <path d="M13.5 4.75h-9v14.5h9M9.5 12h10.75M16.5 8l4 4-4 4" />);
+export const TableIcon = icon("Table", <path d="M3.75 4.75h16.5v14.5H3.75zM4 9.75h16M4 14.5h16M9.75 10v9" />);

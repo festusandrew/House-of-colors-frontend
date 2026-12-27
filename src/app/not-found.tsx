@@ -1,12 +1,7 @@
-import Link from "next/link";
-import styles from "@/components/content/content.module.css";
+import { StoreChrome } from "@/components/layout/StoreChrome";
+import StoreNotFound from "./(store)/not-found";
 
+/** Addresses that match no page at all, so no section layout has rendered. */
 export default function NotFound() {
-  return (
-    <div className={`container ${styles.notFound}`}>
-      <h1 className="display">Not in this colour</h1>
-      <p>We couldn’t find that page. It may have moved, or the link may be wrong.</p>
-      <Link className="button" href="/shop">Shop all clothing</Link>
-    </div>
-  );
+  return <StoreChrome><StoreNotFound /></StoreChrome>;
 }
