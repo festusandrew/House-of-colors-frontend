@@ -1,0 +1,186 @@
+"use client";
+
+import { createContext, use } from "react";
+import useSWR, { mutate } from "swr";
+import { API_URL, api, ApiError, fieldsOf, messageOf, type Payload } from "@/lib/api";
+import type { Collection, Product, Story } from "@/lib/catalog";
+import { createStore, useStore, type Order, type OrderStatus } from "@/lib/store";
+import type { DeliveryOptions } from "@/lib/store-config";
+
+/** Everything the admin reads and changes, through the backend. It checks each person's role again on every request. */
+
+// ---- Signed-in staff ---------------------------------------------------------
+
+export type Permission = "reports" | "orders" | "payments" | "customers" | "catalog" | "discounts" | "content" | "messages" | "settings" | "staff";
+export const roles = ["owner", "manager", "editor", "support"] as const;
+export type Role = (typeof roles)[number];
+export type Staff = { name: string; email: string; role: Role; permissions: Permission[] };
+
+const ME = "/admin/me";
+
+/** Null when nobody is signed in. */
+export function useSession() {
+  const { data, error, isLoading } = useSWR(ME, async (path): Promise<Payload<Staff | null>> => {
+    try { return await api.get<Staff>(path); } catch (failure) {
+      if (failure instanceof ApiError && failure.status === 401) return { data: null };
+      throw failure;
+    }
+  });
+  return { staff: data?.data ?? null, loading: isLoading, error: data ? undefined : error };
+}
+
+export async function signInStaff(details: { email: string; password: string }) {
+  await mutate(ME, await api.post<Staff>("/admin/sign-in", details), { revalidate: false });
+}
+
+/** Forgets everything loaded for the last person, then shows the sign-in page. */
+async function endSession() {
+  await mutate((key) => typeof key === "string" && key.startsWith("/admin/") && key !== ME, undefined, { revalidate: false });
+  await mutate(ME, { data: null }, { revalidate: false });
+}
+export async function signOutStaff() {
+  await api.post("/admin/sign-out");
+  await endSession();
+}
+
+export const StaffContext = createContext<Staff | null>(null);
+export function useStaff() {
+  const staff = use(StaffContext);
+  if (!staff) throw new Error("useStaff needs the admin shell above it");
+  return { ...staff, can: (permission: Permission) => staff.permissions.includes(permission) };
+}
+
+// ---- Feedback -------------------------------------------------------------------
+
+const toastStore = createStore<{ text: string; error: boolean; id: number } | null>(null, null);
+export const useToast = () => useStore(toastStore);
+export const notify = (text: string, error = false) => toastStore.set((current) => ({ text, error, id: (current?.id ?? 0) + 1 }));
+export const dismissToast = () => toastStore.set(() => null);
+
+/** The session ran out or was ended elsewhere, so go back to signing in. */
+export const checkSession = (error: unknown) => { if (error instanceof ApiError && error.status === 401) void endSession(); };
+
+/**
+ * Makes a change and says how it went. Resolves to the answer, or null if it was
+ * refused. `onFields` gets the backend's messages for single fields of a form.
+ */
+export async function act<T>(change: () => Promise<T>, done?: string | ((answer: T) => string), onFields?: (fields: Record<string, string>) => void): Promise<T | null> {
+  try {
+    const answer = await change();
+    if (done) notify(typeof done === "string" ? done : done(answer));
+    return answer;
+  } catch (error) {
+    checkSession(error);
+    onFields?.(fieldsOf(error));
+    notify(messageOf(error), true);
+    return null;
+  }
+}
+
+// ---- Reading -------------------------------------------------------------------------
+
+/** Loads one address, and keeps showing the last answer while a new page or search loads. */
+export function useAdmin<T>(path: string | null, options?: { refreshInterval?: number; revalidateOnFocus?: boolean; revalidateOnReconnect?: boolean }) {
+  const { data, error, isLoading, mutate: reload } = useSWR(path, (address) => api.get<T>(address) as Promise<Payload<T> & { lowStockLimit?: number }>, { keepPreviousData: true, onError: checkSession, ...options });
+  return { data: data?.data, page: data?.page, counts: data?.counts, lowStockLimit: data?.lowStockLimit ?? 0, error, loading: isLoading, reload };
+}
+export type Loaded<T> = ReturnType<typeof useAdmin<T>>;
+
+/** For forms: once open, what someone is typing is never replaced by a reload in the background. */
+export const whileEditing = { revalidateOnFocus: false, revalidateOnReconnect: false };
+
+/** Reloads every open list and page that starts with one of these addresses. */
+export const refresh = (...prefixes: string[]) =>
+  mutate((key) => typeof key === "string" && prefixes.some((prefix) => key.startsWith(prefix)));
+
+/** Builds an address, leaving out anything empty. */
+export function address(path: string, query: Record<string, string | number | undefined | null>) {
+  const params = new URLSearchParams(Object.entries(query).flatMap(([key, value]) => (value === undefined || value === null || value === "" ? [] : [[key, String(value)]])));
+  return params.size ? `${path}?${params}` : path;
+}
+/** For download links. The browser sends the staff session along with it. */
+export const downloadUrl = (path: string) => `${API_URL}${path}`;
+
+// ---- Shapes ---------------------------------------------------------------------------------
+
+export const allStatuses: OrderStatus[] = ["Received", "Packed", "On its way", "Delivered", "Cancelled"];
+export const paymentLabels = { pending: "Awaiting payment", paid: "Paid", refunding: "Refunding", refunded: "Refunded" } as const;
+export type Payment = { id: string; provider: "paystack" | "manual"; reference: string; amount: number; status: string; createdAt: string };
+export type AdminOrder = Order & { customerId: string; note: string; log: { at: string; text: string; by: string | null }[]; payments: Payment[] };
+
+export type Customer = { id: string; name: string; email: string; phone: string; hasAccount: boolean; orders: number; spent: number; first: string; last: string; place: string | null };
+export type CustomerDetail = Omit<Customer, "orders"> & { orders: Order[]; orderCount: number };
+
+export const productStatuses = ["Live", "Draft", "Archived"] as const;
+export type AdminProduct = Product & {
+  status: (typeof productStatuses)[number];
+  /** Null means stock isn't being counted. */
+  stock: Record<string, number> | null;
+  /** Warns when a size has fewer left than this. Null uses the limit in Settings. */
+  lowStockLimit: number | null;
+  createdAt: string;
+  updatedAt: string;
+};
+export const totalStock = (product: AdminProduct) => product.stock && product.sizes.reduce((sum, size) => sum + (product.stock?.[size] ?? 0), 0);
+/** Sizes with fewer left than the product's own limit, or the store's when it has none. */
+export const lowSizes = (product: AdminProduct, storeLimit: number) =>
+  product.stock ? product.sizes.filter((size) => (product.stock?.[size] ?? 0) < (product.lowStockLimit ?? storeLimit)) : [];
+
+export type AdminCollection = Collection & { visible: boolean };
+export type AdminStory = Story & { published: boolean };
+
+/**
+ * A code is typed in at checkout. A sale lowers prices by itself, with no code.
+ * Dates are whole days (YYYY-MM-DD) in Lagos, and the end date is included.
+ */
+export const discountStatuses = ["Active", "Scheduled", "Paused", "Ended"] as const;
+export type Discount = {
+  id: string;
+  kind: "code" | "sale";
+  /** The code itself, or the name staff give a sale. */
+  name: string;
+  type: "percent" | "amount" | "delivery";
+  value: number;
+  scope: "all" | "collections" | "products";
+  /** Collection slugs or product keys, depending on the scope. */
+  targets: string[];
+  minimum: number;
+  /** Total uses allowed. Zero means no limit. */
+  limit: number;
+  uses: number;
+  oncePerCustomer: boolean;
+  starts: string;
+  ends: string;
+  paused: boolean;
+  status: (typeof discountStatuses)[number];
+};
+
+/** The price in a sale, or null when the sale would skip this product because it takes off too much. */
+export function discountedPrice(price: number, { type, value }: Pick<Discount, "type" | "value">) {
+  if (type === "percent") return Math.max(1, Math.round((price * (100 - value)) / 100));
+  return type === "amount" && value < price ? price - value : null;
+}
+
+export type Settings = { supportEmail: string | null; returnsWindowDays: number; maxQuantityPerLine: number; lowStockLimit: number; bankDetails: string | null; delivery: DeliveryOptions };
+
+/** Today's date in Lagos, where the store's days begin and end. */
+export const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date());
+
+// ---- Photos --------------------------------------------------------------------------------------
+
+export const photoTypes = ["image/jpeg", "image/png", "image/webp"];
+const MAX_BYTES = 20 * 1024 * 1024;
+
+/** Uploads one photo and returns its address, or a message to show. */
+export async function addPhoto(file: File): Promise<{ ref: string } | { error: string }> {
+  if (!photoTypes.includes(file.type)) return { error: `${file.name} isn’t a JPEG, PNG or WebP photo.` };
+  if (file.size > MAX_BYTES) return { error: `${file.name} is larger than 20 MB.` };
+  const form = new FormData();
+  form.append("file", file);
+  try {
+    return { ref: (await api.post<{ url: string }>("/admin/media", form)).data.url };
+  } catch (error) {
+    checkSession(error);
+    return { error: `${file.name} wasn’t uploaded. ${messageOf(error)}` };
+  }
+}

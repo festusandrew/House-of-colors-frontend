@@ -1,1 +1,0 @@
-export default function SizeGuidePage() { return <article className="prose"><p className="eyebrow">Fit</p><h1>Size Guide</h1><p>House of Colors pieces use relaxed, boxy, tailored, and fitted silhouettes. Check each product detail page for garment-specific guidance.</p></article>; }

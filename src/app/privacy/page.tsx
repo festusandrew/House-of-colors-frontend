@@ -1,1 +1,0 @@
-export default function PrivacyPage() { return <article className="prose"><p className="eyebrow">Legal</p><h1>Privacy</h1><p>Publish final privacy terms for your controller, retention, rights, and contact details before production launch.</p></article>; }

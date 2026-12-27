@@ -1,1 +1,0 @@
-export default function HelpPage() { return <section className="section narrow"><h1>Contact & FAQs</h1><div className="stack"><h2>Orders</h2><p>For order support, contact the store team with your order number.</p><h2>Returns</h2><p>Review our shipping and returns policy before requesting a return.</p></div></section>; }
