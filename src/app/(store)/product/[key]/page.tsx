@@ -11,7 +11,7 @@ import { Accordion } from "@/components/ui/Accordion";
 import { Carousel } from "@/components/ui/Carousel";
 import { formatMoney, imagePath } from "@/lib/catalog";
 import { getCollections, getProduct, getSettings, listProducts } from "@/lib/shop";
-import { deliveryQuote } from "@/lib/store-config";
+import { deliveryQuote, HOME_STATE } from "@/lib/store-config";
 
 export const instant = false;
 
@@ -38,7 +38,7 @@ export default async function ProductPage({ params }: PageProps<"/product/[key]"
   const collection = collections.find((c) => product.collections.includes(c.name));
   const images: GalleryImage[] = product.gallery.map((image) => ({ src: imagePath(image), alt: `${product.name} in ${product.color}` }));
   if (collection) images.push({ src: imagePath(collection.image), alt: `Campaign image for ${collection.name}`, caption: `From ${collection.name}` });
-  const lagos = deliveryQuote(settings.delivery, "standard", "Lagos");
+  const abuja = deliveryQuote(settings.delivery, "standard", HOME_STATE);
   const nationwide = deliveryQuote(settings.delivery, "standard", "");
   const badge = product.salePrice !== null ? "Sale" : product.isNew ? "Just in" : product.isBestSeller ? "Bestseller" : null;
 
@@ -63,7 +63,7 @@ export default async function ProductPage({ params }: PageProps<"/product/[key]"
             <p>This piece has a {product.fit.toLowerCase()} fit and comes in {product.sizes.length > 1 ? `${product.sizes[0]} to ${product.sizes.at(-1)}` : `size ${product.sizes[0]}`}. Between sizes? See the <Link className="text-link" href="/size-guide">size guide</Link>.</p>
           </Accordion>
           <Accordion title="Delivery & returns">
-            <p>Standard delivery is {formatMoney(lagos.fee)} within Lagos ({lagos.time}) and {formatMoney(nationwide.fee)} elsewhere in Nigeria ({nationwide.time}).</p>
+            <p>Standard delivery is {formatMoney(abuja.fee)} within Abuja ({abuja.time}) and {formatMoney(nationwide.fee)} to every other state ({nationwide.time}).</p>
             <p>Changed your mind? Send unworn pieces back within {settings.returnsWindowDays} days. <Link className="text-link" href="/shipping">Shipping & returns</Link></p>
           </Accordion>
         </div>

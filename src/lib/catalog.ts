@@ -34,6 +34,23 @@ export type Story = {
   productKeys: string[];
 };
 
+/** An advert staff add in the admin. "bar" is the strip above every page. */
+export type Banner = {
+  id: string;
+  placement: "bar" | "home" | "shop";
+  /** Words beside an optional photo, or a finished picture shown whole. */
+  layout: "words" | "picture";
+  tone: "ink" | "vermilion" | "cobalt" | "sand";
+  title: string;
+  text: string;
+  button: string;
+  link: string;
+  image: string | null;
+  imageSize: { width: number; height: number } | null;
+  /** The discount code it shows off, if any. */
+  code: string | null;
+};
+
 /** The clothing types and their photos. The backend accepts the same names. */
 export const categories = [
   { name: "Shirts", image: "street", alt: "A burnt orange overshirt worn open over a white tee" },

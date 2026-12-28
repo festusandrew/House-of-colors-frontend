@@ -1,6 +1,6 @@
 export type DeliveryMethod = "standard" | "express";
 type Place = { fee: number; time: string };
-export type DeliveryOptions = Record<DeliveryMethod, { label: string; lagos: Place; nationwide: Place }>;
+export type DeliveryOptions = Record<DeliveryMethod, { label: string; abuja: Place; nationwide: Place }>;
 
 /** What shoppers need to know about how the store runs. Staff change it in the admin. */
 export type StoreSettings = {
@@ -14,9 +14,12 @@ export type StoreSettings = {
 
 export const deliveryMethods: DeliveryMethod[] = ["standard", "express"];
 
+/** Where orders are sent from, as it is written in the list of states. It has its own delivery rate. */
+export const HOME_STATE = "FCT Abuja";
+
 export function deliveryQuote(delivery: DeliveryOptions, method: DeliveryMethod, state: string) {
   const option = delivery[method];
-  return { label: option.label, ...(state === "Lagos" ? option.lagos : option.nationwide) };
+  return { label: option.label, ...(state === HOME_STATE ? option.abuja : option.nationwide) };
 }
 
 /**

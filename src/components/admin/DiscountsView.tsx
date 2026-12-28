@@ -125,7 +125,7 @@ function DiscountForm({ discount, collections, onBusy, onSaved }: { discount: Di
     }}>
       {isSale
         ? <Field label="Sale name" name="name" defaultValue={discount.name} error={errors.name} autoComplete="off" placeholder="New year sale" />
-        : <Field label="Code" name="name" defaultValue={discount.name} error={errors.name} autoComplete="off" placeholder="LAGOS10" style={{ textTransform: "uppercase" }} />}
+        : <Field label="Code" name="name" defaultValue={discount.name} error={errors.name} autoComplete="off" placeholder="WELCOME10" style={{ textTransform: "uppercase" }} />}
       <SelectField label="Offer" name="type" value={type} onChange={(e) => { setType(e.target.value as Discount["type"]); setValue(""); setErrors({}); }}>
         <option value="percent">Percentage off</option>
         <option value="amount">Amount off</option>

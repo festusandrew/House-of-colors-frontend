@@ -8,12 +8,12 @@ import { PackageIcon, ReturnIcon, RulerIcon, SearchIcon, TruckIcon } from "@/com
 import { useShop } from "@/components/layout/ShopProvider";
 import { api, fieldsOf, messageOf } from "@/lib/api";
 import { formatMoney } from "@/lib/catalog";
-import { deliveryQuote, type StoreSettings } from "@/lib/store-config";
+import { deliveryQuote, HOME_STATE, type StoreSettings } from "@/lib/store-config";
 import { focusFirstError, readForm, type Errors } from "@/lib/validate";
 import styles from "./content.module.css";
 
 function faqs({ delivery, returnsWindowDays }: StoreSettings) {
-  const lagos = deliveryQuote(delivery, "standard", "Lagos");
+  const abuja = deliveryQuote(delivery, "standard", HOME_STATE);
   const nationwide = deliveryQuote(delivery, "standard", "");
   return [
   { topic: "Orders", items: [
@@ -21,8 +21,9 @@ function faqs({ delivery, returnsWindowDays }: StoreSettings) {
     ["Can I change or cancel an order?", "Send us a message with your order number as soon as you can. We can change an order until it has been packed."],
   ] },
   { topic: "Delivery", items: [
-    ["How much is delivery?", `Standard delivery is ${formatMoney(lagos.fee)} within Lagos and ${formatMoney(nationwide.fee)} elsewhere in Nigeria. Express options are shown at checkout.`],
-    ["How long will it take?", `Standard delivery takes ${lagos.time} in Lagos and ${nationwide.time} elsewhere in Nigeria.`],
+    ["How much is delivery?", `Standard delivery is ${formatMoney(abuja.fee)} within Abuja and ${formatMoney(nationwide.fee)} to every other state. Express options are shown at checkout.`],
+    ["How long will it take?", `Standard delivery takes ${abuja.time} in Abuja and ${nationwide.time} everywhere else.`],
+    ["Where do you deliver?", "Everywhere in Nigeria. We send orders from Abuja to all 36 states and the FCT."],
   ] },
   { topic: "Returns", items: [["What can I send back?", `Unworn pieces with their tags, within ${returnsWindowDays} days of delivery.`]] },
   { topic: "Sizing", items: [

@@ -167,16 +167,17 @@ export function Confirm({ open, title, action, onConfirm, onClose, children }: {
 /** The photos that ship with the website. */
 export const photoLibrary = ["utility", "column", "midi", "pleat", "tee", "linen", "cobalt", "contrast", "dress", "essentials", "occasion", "street", "studio", "tailoring"];
 
-/** One photo: from the website's own, or uploaded. */
-export function ImagePicker({ legend = "Choose a photo", name, value, onChange }: { legend?: string; name: string; value: string; onChange: (image: string) => void }) {
+/** One photo: from the website's own, or uploaded. With `optional`, an empty value means no photo. */
+export function ImagePicker({ legend = "Choose a photo", name, value, optional, onChange }: { legend?: string; name: string; value: string; optional?: boolean; onChange: (image: string) => void }) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   // Uploads stay on offer after another photo is picked, so changing your mind doesn't lose them.
-  const [uploads, setUploads] = useState<string[]>(photoLibrary.includes(value) ? [] : [value]);
+  const [uploads, setUploads] = useState<string[]>(!value || photoLibrary.includes(value) ? [] : [value]);
   return (
     <fieldset className={styles.images}>
       <legend>{legend}</legend>
       <div>
+        {optional && <label><input type="radio" name={name} value="" checked={!value} onChange={() => onChange("")} /><span>None</span></label>}
         {[...uploads, ...photoLibrary].map((image) => <label key={image}><input type="radio" name={name} value={image} checked={image === value} onChange={() => onChange(image)} aria-label={photoLibrary.includes(image) ? image : "Uploaded photo"} /><Image src={imagePath(image)} alt="" width={96} height={96} /></label>)}
       </div>
       <label className={styles.upload}>

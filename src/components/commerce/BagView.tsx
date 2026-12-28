@@ -10,6 +10,7 @@ import { BagIcon, HeartIcon, LockIcon, MinusIcon, PlusIcon, TrashIcon } from "@/
 import { messageOf } from "@/lib/api";
 import { imagePath, priceNow, type Product } from "@/lib/catalog";
 import { changeSize, removeFromBag, setQuantity, useBag, useFavourites, useHydrated, useProducts, useQuote, type BagLine } from "@/lib/store";
+import { HOME_STATE } from "@/lib/store-config";
 import { SummaryCard, Totals } from "./OrderSummary";
 import styles from "./commerce.module.css";
 
@@ -19,7 +20,7 @@ export function BagView({ suggestions }: { suggestions: ReactNode }) {
   const lines = useBag();
   const { products, error } = useProducts(lines.map((line) => line.key));
   // The place and speed don’t matter here. This is for the subtotal and to find anything that can’t be bought.
-  const { quote } = useQuote({ lines, state: "Lagos", delivery: "standard" });
+  const { quote } = useQuote({ lines, state: HOME_STATE, delivery: "standard" });
   if (!ready || (!products && !error)) return <div className="container page" aria-busy="true"><h1 className="page-title">Bag</h1><div className={`skeleton ${styles.loading}`} /></div>;
 
   const count = lines.reduce((sum, line) => sum + line.quantity, 0);

@@ -30,7 +30,7 @@ export function Footer({ colors }: { colors: Color[] }) {
       </div>
       <div className={`container ${styles.bottom}`}>
         <Image src="/images/house-of-colors/brand-logo.png" alt="House of Colors" width={440} height={240} />
-        <p>© House of Colors. Made for Lagos light.</p>
+        <p>© House of Colors. Made in Abuja, delivered across Nigeria.</p>
         <ul><li><Link href="/terms">Terms of sale</Link></li><li><Link href="/privacy">Privacy</Link></li></ul>
       </div>
     </footer>

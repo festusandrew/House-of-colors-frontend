@@ -3,7 +3,7 @@
 import { createContext, use } from "react";
 import useSWR, { mutate } from "swr";
 import { API_URL, api, ApiError, fieldsOf, messageOf, type Payload } from "@/lib/api";
-import type { Collection, Product, Story } from "@/lib/catalog";
+import type { Banner, Collection, Product, Story } from "@/lib/catalog";
 import { createStore, useStore, type Order, type OrderStatus } from "@/lib/store";
 import type { DeliveryOptions } from "@/lib/store-config";
 
@@ -131,7 +131,7 @@ export type AdminStory = Story & { published: boolean };
 
 /**
  * A code is typed in at checkout. A sale lowers prices by itself, with no code.
- * Dates are whole days (YYYY-MM-DD) in Lagos, and the end date is included.
+ * Dates are whole days (YYYY-MM-DD) in Nigeria, and the end date is included.
  */
 export const discountStatuses = ["Active", "Scheduled", "Paused", "Ended"] as const;
 export type Discount = {
@@ -155,6 +155,18 @@ export type Discount = {
   status: (typeof discountStatuses)[number];
 };
 
+export const bannerStatuses = ["Active", "Hidden", "Scheduled", "Paused", "Ended"] as const;
+/** Hidden means its dates are right, but the discount it shows off can't be used. `reason` says why. */
+export type AdminBanner = Banner & {
+  discountId: string | null;
+  discount: string | null;
+  starts: string;
+  ends: string;
+  paused: boolean;
+  status: (typeof bannerStatuses)[number];
+  reason: string | null;
+};
+
 /** The price in a sale, or null when the sale would skip this product because it takes off too much. */
 export function discountedPrice(price: number, { type, value }: Pick<Discount, "type" | "value">) {
   if (type === "percent") return Math.max(1, Math.round((price * (100 - value)) / 100));
@@ -163,7 +175,7 @@ export function discountedPrice(price: number, { type, value }: Pick<Discount, "
 
 export type Settings = { supportEmail: string | null; returnsWindowDays: number; maxQuantityPerLine: number; lowStockLimit: number; bankDetails: string | null; delivery: DeliveryOptions };
 
-/** Today's date in Lagos, where the store's days begin and end. */
+/** Today's date in Nigeria, where the store's days begin and end. "Africa/Lagos" is the official name for its time. */
 export const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date());
 
 // ---- Photos --------------------------------------------------------------------------------------

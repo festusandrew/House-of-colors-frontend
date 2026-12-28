@@ -8,7 +8,7 @@ const archivo = Archivo({ subsets: ["latin", "latin-ext"], axes: ["wdth"], varia
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: { default: "House of Colors | Contemporary Nigerian fashion", template: "%s | House of Colors" },
-  description: "Contemporary Nigerian clothing in considered colour, inspired by Lagos light and architecture.",
+  description: "Contemporary Nigerian clothing in considered colour, inspired by Abuja light and architecture.",
   openGraph: { siteName: "House of Colors", locale: "en_NG", type: "website", images: ["/images/house-of-colors/campaign.webp"] },
 };
 
