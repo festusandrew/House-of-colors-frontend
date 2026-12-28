@@ -200,7 +200,7 @@ export function discountedPrice(price: number, { type, value }: Pick<Discount, "
   return type === "amount" && value < price ? price - value : null;
 }
 
-export type Settings = { supportEmail: string | null; returnsWindowDays: number; maxQuantityPerLine: number; lowStockLimit: number; bankDetails: string | null; delivery: DeliveryOptions };
+export type Settings = { supportEmail: string | null; orderEmails: string[]; returnsWindowDays: number; maxQuantityPerLine: number; lowStockLimit: number; bankDetails: string | null; delivery: DeliveryOptions };
 
 /** Today's date in Nigeria, where the store's days begin and end. "Africa/Lagos" is the official name for its time. */
 export const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date());
