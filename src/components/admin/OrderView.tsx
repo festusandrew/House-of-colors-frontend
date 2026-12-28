@@ -25,7 +25,7 @@ export function OrderView({ id }: { id: string }) {
   );
 }
 
-type Question = { kind: "cancel" } | { kind: "paid" } | { kind: "refund"; payment: Payment };
+type Question = { kind: "cancel" } | { kind: "paid" } | { kind: "refund" | "refunded"; payment: Payment };
 
 function Details({ order }: { order: AdminOrder }) {
   const { can } = useStaff();
@@ -87,9 +87,10 @@ function Details({ order }: { order: AdminOrder }) {
               <ul className={styles.list}>
                 {order.payments.map((p) => (
                   <li key={p.id}>
-                    <div><strong>{formatMoney(p.amount)}</strong><p>{p.provider === "paystack" ? "Paystack" : "Recorded by hand"}, {dateTime(p.createdAt)}</p><p>{p.reference}</p></div>
+                    <div><strong>{formatMoney(p.amount)}</strong><p>{p.provider === "flutterwave" ? "Flutterwave" : "Recorded by hand"}, {dateTime(p.createdAt)}</p><p>{p.reference}</p></div>
                     <Status>{{ started: "Started", failed: "Failed", ...paymentLabels }[p.status] ?? p.status}</Status>
                     {p.status === "paid" && can("payments") && <button type="button" className="text-link" disabled={busy} onClick={() => setAsking({ kind: "refund", payment: p })}>Refund</button>}
+                    {p.status === "refunding" && can("payments") && <button type="button" className="text-link" disabled={busy} onClick={() => setAsking({ kind: "refunded", payment: p })}>Mark as finished</button>}
                   </li>
                 ))}
               </ul>
@@ -117,10 +118,13 @@ function Details({ order }: { order: AdminOrder }) {
       <Confirm open={asking?.kind === "paid"} title="Mark as paid?" action="Mark as paid" onConfirm={() => change(() => api.post(`${path}/paid`), "Payment recorded")} onClose={() => setAsking(null)}>
         Do this once {formatMoney(order.total)} is in the store’s account. {buyer.firstName} will get an email saying the payment arrived.
       </Confirm>
-      <Confirm open={asking?.kind === "refund"} title="Refund this payment?" action="Refund" onConfirm={() => { if (asking?.kind === "refund") void change(() => api.post(`${path}/refund`, { paymentId: asking.payment.id, amount: asking.payment.amount }), "Refund recorded"); }} onClose={() => setAsking(null)}>
-        {asking?.kind === "refund" && (asking.payment.provider === "paystack"
-          ? `${formatMoney(asking.payment.amount)} goes back to ${buyer.firstName} through Paystack. This can’t be undone.`
+      <Confirm open={asking?.kind === "refund"} title="Refund this payment?" action="Refund" onConfirm={() => { if (asking?.kind === "refund") void change(() => api.post(`${path}/refund`, { paymentId: asking.payment.id, amount: asking.payment.amount }), asking.payment.provider === "flutterwave" ? "Refund started" : "Refund recorded"); }} onClose={() => setAsking(null)}>
+        {asking?.kind === "refund" && (asking.payment.provider === "flutterwave"
+          ? `${formatMoney(asking.payment.amount)} goes back to ${buyer.firstName} through Flutterwave. This can’t be undone.`
           : `This records that ${formatMoney(asking.payment.amount)} was returned. You need to send the money by bank transfer yourself. This can’t be undone.`)}
+      </Confirm>
+      <Confirm open={asking?.kind === "refunded"} title="Has this refund arrived?" action="Mark as finished" onConfirm={() => { if (asking?.kind === "refunded") void change(() => api.post(`${path}/refunded`, { paymentId: asking.payment.id }), "Refund finished"); }} onClose={() => setAsking(null)}>
+        Refunds usually finish by themselves, and card refunds can take 15 days. Only do this if the Flutterwave dashboard shows the money was sent. It doesn’t send anything.
       </Confirm>
     </>
   );

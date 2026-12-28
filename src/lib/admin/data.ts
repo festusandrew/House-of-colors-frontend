@@ -105,7 +105,7 @@ export const downloadUrl = (path: string) => `${API_URL}${path}`;
 
 export const allStatuses: OrderStatus[] = ["Received", "Packed", "On its way", "Delivered", "Cancelled"];
 export const paymentLabels = { pending: "Awaiting payment", paid: "Paid", refunding: "Refunding", refunded: "Refunded" } as const;
-export type Payment = { id: string; provider: "paystack" | "manual"; reference: string; amount: number; status: string; createdAt: string };
+export type Payment = { id: string; provider: "flutterwave" | "manual"; reference: string; amount: number; status: string; createdAt: string };
 export type AdminOrder = Order & { customerId: string; note: string; log: { at: string; text: string; by: string | null }[]; payments: Payment[] };
 
 export type Customer = { id: string; name: string; email: string; phone: string; hasAccount: boolean; orders: number; spent: number; first: string; last: string; place: string | null };
