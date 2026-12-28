@@ -43,6 +43,7 @@
 .signIn > div:first-child { width: min(460px, 100%); margin: auto; padding: 40px 24px; }
 .signIn > div:first-child > img { width: auto; height: 72px; margin-bottom: 32px; }
 .signIn h1 { margin: 0 0 24px; font-size: 32px; font-weight: 600; }
+.signIn h1:focus { outline: none; }
 .signInImage { position: relative; }
 .signInImage img { object-fit: cover; }
 

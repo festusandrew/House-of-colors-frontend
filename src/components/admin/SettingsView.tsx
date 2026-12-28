@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { Drawer } from "@/components/ui/Drawer";
 import { Field, TextareaField } from "@/components/ui/Field";
-import { act, notify, refresh, useAdmin, useStaff, whileEditing, type Settings } from "@/lib/admin/data";
+import { act, checkSession, enableApp, newRecoveryCodes, notify, refresh, startApp, useAdmin, useStaff, whileEditing, type AppSetup, type Settings } from "@/lib/admin/data";
 import { api, fieldsOf, isWrongPassword, messageOf } from "@/lib/api";
 import { deliveryMethods, type DeliveryMethod } from "@/lib/store-config";
 import { focusFirstError, readForm, type Errors } from "@/lib/validate";
+import { AddApp, CodeForm, RecoveryCodes } from "./TwoStep";
 import { Await, Card, PageHead } from "./ui";
 import styles from "./admin.module.css";
 
@@ -20,7 +22,7 @@ export function SettingsView() {
       <PageHead title="Settings">{settings.data && <button form="settings" className="button small">Save store settings</button>}</PageHead>
       <div className={styles.split}>
         {store && <Await from={settings}>{(now) => <StoreForm key={JSON.stringify(now)} settings={now} />}</Await>}
-        <PasswordCard />
+        <div className={styles.stackCards}><PasswordCard /><TwoStepCard /></div>
       </div>
     </>
   );
@@ -74,6 +76,36 @@ function StoreForm({ settings }: { settings: Settings }) {
         </div>
       </Card>
     </form>
+  );
+}
+
+type Change = { to: "app" | "codes"; setup?: AppSetup; codes?: string[] };
+
+function TwoStepCard() {
+  const { recoveryCodesLeft: left } = useStaff();
+  const [change, setChange] = useState<Change | null>(null);
+  const close = () => { setChange(null); void refresh("/admin/me"); };
+  /** An ended session goes back to signing in. Anything else is shown beside the code. */
+  const ask = async <T,>(send: Promise<T>) => { try { return await send; } catch (error) { checkSession(error); throw error; } };
+  return (
+    <Card title="Two-step sign-in">
+      <div className={styles.form}>
+        <p>On. Signing in takes your password and a code from your authenticator app.</p>
+        <p className={left <= 3 ? styles.error : styles.muted}>{left === 1 ? "1 recovery code" : `${left} recovery codes`} left.{left <= 3 && " Make new ones, so you can still get in if you lose your phone."}</p>
+        <div className={styles.rowActions}>
+          <button type="button" className="button outline small" onClick={() => setChange({ to: "app" })}>Move to a new phone</button>
+          <button type="button" className="button outline small" onClick={() => setChange({ to: "codes" })}>Make new recovery codes</button>
+        </div>
+      </div>
+      <Drawer open={!!change} onClose={close} title={change?.codes ? "Save your recovery codes" : change?.to === "app" ? "Move to a new phone" : "Make new recovery codes"}>
+        {change?.codes ? <RecoveryCodes codes={change.codes} onDone={close} />
+          : change?.setup ? <AddApp setup={change.setup} onCode={async (code) => { const { recoveryCodes } = await ask(enableApp(code)); setChange({ ...change, codes: recoveryCodes }); }} />
+          : change && <div className="stack">
+            <p>{change.to === "app" ? "First, enter a code from the app you use now, or a recovery code. Other devices are signed out once the new phone is set up." : "Your old recovery codes stop working. Enter a code from your app first."}</p>
+            <CodeForm action="Continue" recovery onCode={async (code) => setChange(change.to === "app" ? { ...change, setup: await ask(startApp(code)) } : { ...change, codes: await ask(newRecoveryCodes(code)) })} />
+          </div>}
+      </Drawer>
+    </Card>
   );
 }
 

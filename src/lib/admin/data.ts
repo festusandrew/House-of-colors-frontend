@@ -14,7 +14,9 @@ import type { DeliveryOptions } from "@/lib/store-config";
 export type Permission = "reports" | "orders" | "payments" | "customers" | "catalog" | "discounts" | "content" | "messages" | "settings" | "staff";
 export const roles = ["owner", "manager", "editor", "support"] as const;
 export type Role = (typeof roles)[number];
-export type Staff = { name: string; email: string; role: Role; permissions: Permission[] };
+export type Staff = { name: string; email: string; role: Role; permissions: Permission[]; recoveryCodesLeft: number };
+/** What an authenticator app needs: a link to scan, or a key to type. */
+export type AppSetup = { link: string; secret: string };
 
 const ME = "/admin/me";
 
@@ -29,8 +31,33 @@ export function useSession() {
   return { staff: data?.data ?? null, loading: isLoading, error: data ? undefined : error };
 }
 
-export async function signInStaff(details: { email: string; password: string }) {
-  await mutate(ME, await api.post<Staff>("/admin/sign-in", details), { revalidate: false });
+/**
+ * True while new recovery codes are on screen after signing in. The backend already
+ * counts them as signed in, but the admin must not open over codes that are shown once.
+ */
+const savingCodes = createStore(null, false);
+export const useSavingCodes = () => useStore(savingCodes);
+
+/** Signing in has two steps: a password, then a code. Those with no app yet add one in between. */
+export const signInSteps = {
+  password: async (details: { email: string; password: string }) => (await api.post<{ next: "code" | "setup" }>("/admin/sign-in", details)).data.next,
+  code: async (code: string) => { await mutate(ME, await api.post<Staff>("/admin/two-step/code", { code }), { revalidate: false }); },
+  async enable(code: string) {
+    const { recoveryCodes } = await enableApp(code);
+    savingCodes.set(() => true);
+    return recoveryCodes;
+  },
+  async finish() {
+    await mutate(ME);
+    savingCodes.set(() => false);
+  },
+};
+/** Moving to another app needs a code from the current one. */
+export const startApp = async (code?: string) => (await api.post<AppSetup>("/admin/two-step/setup", { code })).data;
+export const enableApp = async (code: string) => (await api.post<{ staff: Staff; recoveryCodes: string[] }>("/admin/two-step/enable", { code })).data;
+export async function newRecoveryCodes(code: string) {
+  const { recoveryCodes } = (await api.post<{ recoveryCodes: string[] }>("/admin/two-step/recovery-codes", { code })).data;
+  return recoveryCodes;
 }
 
 /** Forgets everything loaded for the last person, then shows the sign-in page. */
