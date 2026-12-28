@@ -9,7 +9,7 @@ import type { StoreSettings } from "./store-config";
  * changes made in the admin appear on the site within about a minute.
  */
 
-// API_URL can point the server at a private address when the public one is not reachable from it.
+// With API_URL set, the public address is this website passing requests on. Go straight to the backend instead.
 const base = (process.env.API_URL || API_URL).replace(/\/$/, "");
 
 async function load<T>(path: string): Promise<Payload<T> | null> {
