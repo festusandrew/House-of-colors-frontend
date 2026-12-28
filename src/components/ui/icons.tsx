@@ -48,6 +48,7 @@ export const SparkIcon = icon("Spark", <path d="M12 3.5 14 10l6.5 2-6.5 2-2 6.5L
 export const GridIcon = icon("Grid", <path d="M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z" />);
 export const UsersIcon = icon("Users", <><circle cx="9" cy="8.5" r="3.25" /><path d="M2.75 19.5a5 5 0 0 1 5-5h2.5a5 5 0 0 1 5 5M15 5.5a3.25 3.25 0 0 1 0 6M17.5 14.75a5 5 0 0 1 3.75 4.75" /></>);
 export const TagIcon = icon("Tag", <><path d="M3.75 3.75h8.5l8 8-8.5 8.5-8-8z" /><circle cx="8" cy="8" r="1.25" /></>);
+export const MegaphoneIcon = icon("Megaphone", <path d="M3.75 9.5v5h3.5l10 4.5V5l-10 4.5zM7.25 14.5l1.25 5.25h2.75l-1-4M20.25 10.25v3.5" />);
 export const PaletteIcon = icon("Palette", <><path d="M12 3.75a8.25 8.25 0 0 0 0 16.5c1.5 0 2-.95 1.6-2-.5-1.35.2-2.5 1.7-2.5h2c1.75 0 2.95-1.2 2.95-3.25 0-4.9-3.7-8.75-8.25-8.75Z" /><circle cx="7.9" cy="12" r="1" /><circle cx="10.1" cy="8.2" r="1" /><circle cx="14.6" cy="8.4" r="1" /></>);
 export const BookIcon = icon("Book", <path d="M12 6.5c-2-1.5-4.75-2-8.25-2v13.25c3.5 0 6.25.5 8.25 2 2-1.5 4.75-2 8.25-2V4.5c-3.5 0-6.25.5-8.25 2ZM12 6.75v12.5" />);
 export const HangerIcon = icon("Hanger", <path d="M9.75 6.5a2.25 2.25 0 1 1 3.4 1.95c-.7.4-1.15.9-1.15 1.8L3.25 16v2.25h17.5V16L12 10.25" />);

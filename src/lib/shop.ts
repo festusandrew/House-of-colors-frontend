@@ -1,6 +1,6 @@
 import { cacheLife } from "next/cache";
 import { API_URL, type Payload } from "./api";
-import type { Collection, Color, Product, Story } from "./catalog";
+import type { Banner, Collection, Color, Product, Story } from "./catalog";
 import type { StoreSettings } from "./store-config";
 
 /**
@@ -51,6 +51,9 @@ export const getStories = async () => (await load<Story[]>("/stories"))!.data;
 export const getStory = async (slug: string) => (await load<{ story: Story }>(`/stories/${encodeURIComponent(slug)}`))?.data.story ?? null;
 export const getColors = async () => (await load<{ colors: Color[] }>("/products/facets"))!.data.colors;
 export const getSettings = async () => (await load<StoreSettings>("/settings"))!.data;
+
+/** Banners running today, newest first. */
+export const getBanners = async (placement: Banner["placement"]) => (await load<Banner[]>("/banners"))!.data.filter((b) => b.placement === placement);
 
 export type ShopInfo = { collections: Collection[]; colors: Color[]; settings: StoreSettings };
 

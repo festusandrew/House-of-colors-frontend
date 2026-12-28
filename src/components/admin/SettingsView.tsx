@@ -9,7 +9,7 @@ import { focusFirstError, readForm, type Errors } from "@/lib/validate";
 import { Await, Card, PageHead } from "./ui";
 import styles from "./admin.module.css";
 
-const places = [{ id: "lagos", label: "Lagos" }, { id: "nationwide", label: "Rest of Nigeria" }] as const;
+const places = [{ id: "abuja", label: "Abuja" }, { id: "nationwide", label: "Other states" }] as const;
 
 export function SettingsView() {
   const staff = useStaff();

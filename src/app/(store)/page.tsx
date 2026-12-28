@@ -1,10 +1,11 @@
 import Image, { getImageProps } from "next/image";
 import Link from "next/link";
+import { PromoList } from "@/components/promo/Promo";
 import { ProductCard } from "@/components/product/ProductCard";
 import { Carousel } from "@/components/ui/Carousel";
 import { ArrowRightIcon } from "@/components/ui/icons";
 import { categories, imagePath } from "@/lib/catalog";
-import { getColors, getCollections, getStories, listProducts } from "@/lib/shop";
+import { getBanners, getColors, getCollections, getStories, listProducts } from "@/lib/shop";
 import styles from "./home.module.css";
 
 /** Shown only while their collection is visible in the store. */
@@ -45,11 +46,12 @@ function Hero({ edit }: { edit?: string }) {
 }
 
 export default async function Home() {
-  const [tiles, { products: latest }, collections, stories] = await Promise.all([colorTiles(), listProducts({ sort: "newest", limit: "12" }), getCollections(), getStories()]);
+  const [tiles, { products: latest }, collections, stories, banners] = await Promise.all([colorTiles(), listProducts({ sort: "newest", limit: "12" }), getCollections(), getStories(), getBanners("home")]);
   const edits = featured.filter((tile) => collections.some((c) => c.slug === tile.slug));
   return (
     <>
       <Hero edit={collections[0]?.slug} />
+      <PromoList banners={banners} />
 
       <section id="colours" className={styles.colours} aria-labelledby="colours-title">
         <div className="container section-heading"><h2 id="colours-title">Start with a colour</h2><Link className="text-link" href="/shop">Shop all</Link></div>
@@ -89,7 +91,7 @@ export default async function Home() {
 
       <section className={styles.manifesto}>
         <div className="container">
-          <p className="display">Made for repeat wear. Cut for movement. Coloured by Lagos.</p>
+          <p className="display">Made for repeat wear. Cut for movement. Coloured by Abuja.</p>
           <Link className="button light" href="/about">About the house</Link>
         </div>
         <div className={styles.manifestoImage}><Image src={imagePath("studio")} alt="Profile of a woman in a sculptural orange top" fill sizes="(max-width: 960px) 100vw, 50vw" /></div>

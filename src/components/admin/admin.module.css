@@ -108,12 +108,13 @@
 .images label { position: relative; display: block; cursor: pointer; }
 .images input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .images img { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 8px; }
-.images input:checked + img { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--ink); }
-.images input:focus-visible + img { outline: 2px solid var(--cobalt); outline-offset: 5px; }
+.images label > span { display: grid; place-items: center; aspect-ratio: 1; border: 1px solid #b9b9b9; border-radius: 8px; font-size: 14px; font-weight: 500; }
+.images input:checked + :is(img, span) { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--ink); }
+.images input:focus-visible + :is(img, span) { outline: 2px solid var(--cobalt); outline-offset: 5px; }
 .images p { margin: 10px 0 0; font-size: 14px; color: var(--muted); }
 .preview { padding: 14px 16px; border-radius: 10px; background: var(--wash); }
 .preview h3 { margin: 0 0 12px; font-size: 14px; font-weight: 500; }
-.preview p { margin: 0; font-size: 14px; color: var(--muted); }
+.preview > p { margin: 0; font-size: 14px; color: var(--muted); }
 .preview .list li { border-color: #dcdcdc; }
 .photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; list-style: none; margin: 0; padding: 0; }
 .photos li { position: relative; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
@@ -202,5 +203,10 @@
 .message { max-width: 72ch; margin: 8px 0 0; white-space: pre-line; overflow-wrap: anywhere; color: var(--ink) !important; font-size: 15px !important; line-height: 1.55; }
 .list .rowEnd { flex: none; align-self: start; display: grid; justify-items: end; gap: 8px; }
 @media (max-width: 600px) { .filters { flex-wrap: wrap; width: 100%; } .filters .select { width: 100%; } }
+.tones { display: flex; flex-wrap: wrap; gap: 8px; }
+.tones label { position: relative; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px 0 12px; border: 1px solid #b9b9b9; border-radius: 20px; font-size: 15px; cursor: pointer; }
+.tones label:has(:checked) { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.tones label:has(:focus-visible) { outline: 2px solid var(--cobalt); outline-offset: 3px; }
+.tones input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .stale { margin: 0 0 16px; padding: 12px 16px; border-radius: 10px; background: #fbe3e0; color: #97201a; font-size: 15px; }
 .card[data-flush] .stale { margin-inline: 24px; }

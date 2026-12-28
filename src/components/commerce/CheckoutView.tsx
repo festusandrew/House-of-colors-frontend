@@ -11,7 +11,7 @@ import { BagIcon, BankIcon, CardIcon, TruckIcon } from "@/components/ui/icons";
 import { api, fieldsOf, messageOf, worthRetrying } from "@/lib/api";
 import { formatMoney, imagePath, priceNow } from "@/lib/catalog";
 import { emptyBag, rememberOrder, useAccount, useBag, useHydrated, useProducts, useQuote, type PlacedOrder } from "@/lib/store";
-import { deliveryMethods, deliveryQuote, type DeliveryMethod } from "@/lib/store-config";
+import { deliveryMethods, deliveryQuote, HOME_STATE, type DeliveryMethod } from "@/lib/store-config";
 import { focusFirstError, readForm, type Errors } from "@/lib/validate";
 import { SummaryCard, Totals } from "./OrderSummary";
 import styles from "./commerce.module.css";
@@ -44,7 +44,7 @@ export function CheckoutView() {
   const lines = useBag();
   const { products } = useProducts(lines.map((line) => line.key));
   const [errors, setErrors] = useState<Errors>({});
-  const [state, setState] = useState("Lagos");
+  const [state, setState] = useState(HOME_STATE);
   const [method, setMethod] = useState<DeliveryMethod>("standard");
   const [code, setCode] = useState("");
   const [email, setEmail] = useState("");

@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { SWRConfig } from "swr";
 import { Drawer } from "@/components/ui/Drawer";
-import { AlertIcon, BookIcon, CheckIcon, CloseIcon, ExternalIcon, GridIcon, HangerIcon, LockIcon, MailIcon, MenuIcon, OverviewIcon, PackageIcon, PaletteIcon, SearchIcon, SettingsIcon, SignOutIcon, TagIcon, UsersIcon } from "@/components/ui/icons";
+import { AlertIcon, BookIcon, CheckIcon, CloseIcon, ExternalIcon, GridIcon, HangerIcon, LockIcon, MailIcon, MegaphoneIcon, MenuIcon, OverviewIcon, PackageIcon, PaletteIcon, SearchIcon, SettingsIcon, SignOutIcon, TagIcon, UsersIcon } from "@/components/ui/icons";
 import { act, dismissToast, signOutStaff, StaffContext, useAdmin, useSession, useStaff, useToast, type Permission } from "@/lib/admin/data";
 import { messageOf, worthRetrying } from "@/lib/api";
 import { useHydrated } from "@/lib/store";
@@ -24,6 +24,7 @@ export const sections: { href: string; label: string; icon: ReactNode; needs?: P
   { href: "/admin/collections", label: "Collections", icon: <GridIcon size={22} />, needs: "catalog" },
   { href: "/admin/stories", label: "Stories", icon: <BookIcon size={22} />, needs: "content" },
   { href: "/admin/discounts", label: "Discounts", icon: <TagIcon size={22} />, needs: "discounts" },
+  { href: "/admin/banners", label: "Banners", icon: <MegaphoneIcon size={22} />, needs: "discounts" },
   { href: "/admin/staff", label: "Staff", icon: <LockIcon size={22} />, needs: "staff" },
   { href: "/admin/settings", label: "Settings", icon: <SettingsIcon size={22} /> },
 ];

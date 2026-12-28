@@ -42,6 +42,8 @@ No settings are needed when both run on one computer. `pnpm build` also needs th
 - **Changes made in the admin reach the shop within about a minute.** The bag and checkout always use the current price and stock.
 - The backend sets every price and checks every permission. The website only hides what a staff member can't use.
 - The bag, and a guest's favourites, stay in the shopper's browser. Favourites move to the account at sign-in.
+- **Banners** are in Admin → Banners. One linked to a discount hides itself when that discount stops working.
+- Delivery has two rates: Abuja, where orders are sent from, and every other state.
 - Delivery fees, bank details, the returns window and the order limit are in Admin → Settings.
 
 ## Settings

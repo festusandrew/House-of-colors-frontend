@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import { PromoList } from "@/components/promo/Promo";
 import { ShopView } from "@/components/product/ShopView";
 import { shopQuery, shopTitle } from "@/lib/filters";
-import { getCollections, listProducts } from "@/lib/shop";
+import { getBanners, getCollections, listProducts } from "@/lib/shop";
 
 export const instant = false;
 
@@ -15,6 +16,6 @@ export async function generateMetadata({ searchParams }: PageProps<"/shop">): Pr
 
 export default async function ShopPage({ searchParams }: PageProps<"/shop">) {
   const params = toParams(await searchParams);
-  const { products, page } = await listProducts(shopQuery(params));
-  return <ShopView search={params.toString()} products={products} page={page} />;
+  const [{ products, page }, banners] = await Promise.all([listProducts(shopQuery(params)), getBanners("shop")]);
+  return <><PromoList banners={banners} slim /><ShopView search={params.toString()} products={products} page={page} /></>;
 }
