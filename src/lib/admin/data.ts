@@ -170,13 +170,39 @@ export const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/
 
 export const photoTypes = ["image/jpeg", "image/png", "image/webp"];
 const MAX_BYTES = 20 * 1024 * 1024;
+/** Vercel refuses requests over 4.5 MB, so larger photos are made smaller before they are sent. */
+const MAX_SENT = 4 * 1024 * 1024;
+/** The backend keeps photos at 1800 pixels, so nothing visible is lost. */
+const SENT_PIXELS = 2000;
+
+async function shrink(file: File): Promise<Blob | null> {
+  const image = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const scale = Math.min(1, SENT_PIXELS / Math.max(image.width, image.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(image.width * scale));
+  canvas.height = Math.max(1, Math.round(image.height * scale));
+  const context = canvas.getContext("2d")!;
+  const save = (type: string) => new Promise<Blob | null>((done) => canvas.toBlob(done, type, 0.9));
+  context.imageSmoothingQuality = "high";
+  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  image.close();
+  const webp = await save("image/webp");
+  if (webp?.type === "image/webp") return webp;
+  // Safari can't save WebP. JPEG has no transparency, so clear areas become white instead of black.
+  context.globalCompositeOperation = "destination-over";
+  context.fillStyle = "#fff";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  return save("image/jpeg");
+}
 
 /** Uploads one photo and returns its address, or a message to show. */
 export async function addPhoto(file: File): Promise<{ ref: string } | { error: string }> {
   if (!photoTypes.includes(file.type)) return { error: `${file.name} isn’t a JPEG, PNG or WebP photo.` };
   if (file.size > MAX_BYTES) return { error: `${file.name} is larger than 20 MB.` };
+  const sent = file.size > MAX_SENT ? await shrink(file).catch(() => null) : file;
+  if (!sent || sent.size > MAX_SENT) return { error: `${file.name} couldn’t be made small enough to upload. Save it at a smaller size and try again.` };
   const form = new FormData();
-  form.append("file", file);
+  form.append("file", sent, file.name);
   try {
     return { ref: (await api.post<{ url: string }>("/admin/media", form)).data.url };
   } catch (error) {
