@@ -66,8 +66,8 @@ Put the backend online first, because the website reads it while building. Then 
 ```
 NEXT_PUBLIC_SITE_URL=https://your-site.vercel.app
 NEXT_PUBLIC_API_URL=https://your-site.vercel.app/api
-API_URL=https://your-backend.up.railway.app/api
-MEDIA_URL=https://your-backend.up.railway.app
+API_URL=https://your-backend.onrender.com/api
+MEDIA_URL=https://your-backend.onrender.com
 WEBSITE_KEY=the same random text as in the backend
 ```
 
