@@ -51,11 +51,27 @@ Copy `.env.example` to `.env.local` to change any.
 | Name | What it is |
 | --- | --- |
 | `NEXT_PUBLIC_API_URL` | Backend address that browsers use, ending in `/api` |
-| `API_URL` | Optional. A private backend address for the website's own server |
+| `API_URL` | Optional. The backend's real address. The website then passes `/api` requests on to it |
+| `WEBSITE_KEY` | Goes with `API_URL`. The same random text as in the backend, so it knows each visitor |
+| `HIDE_FROM_SEARCH` | `true` keeps a test site out of Google |
 | `MEDIA_URL` | Optional. Where uploaded photos are served from, when that isn't the backend |
 | `NEXT_PUBLIC_SITE_URL` | Public address, used in the sitemap and share images |
 
 These are read when the website is built, so build again after changing one.
+
+## Put it online on Vercel
+
+Put the backend online first, because the website reads it while building. Then import this repository in Vercel and add these settings, with your own addresses:
+
+```
+NEXT_PUBLIC_SITE_URL=https://your-site.vercel.app
+NEXT_PUBLIC_API_URL=https://your-site.vercel.app/api
+API_URL=https://your-backend.up.railway.app/api
+MEDIA_URL=https://your-backend.up.railway.app
+WEBSITE_KEY=the same random text as in the backend
+```
+
+`NEXT_PUBLIC_API_URL` is the website's own address on purpose. Browsers only send sign-in cookies to the site they are on, so `src/proxy.ts` passes those requests on to the backend.
 
 ## Before launch
 
