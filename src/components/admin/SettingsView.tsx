@@ -43,9 +43,13 @@ function StoreForm({ settings }: { settings: Settings }) {
       if (Object.keys(found).length) return focusFirstError(form, found);
       const option = (m: DeliveryMethod) => ({ label: settings.delivery[m].label, ...Object.fromEntries(places.map((p) => [p.id, { fee: number(`${m}-${p.id}-fee`), time: values[`${m}-${p.id}-time`] }])) });
       const saved = await act(() => api.patch("/admin/settings", {
-        supportEmail: values.email || null, returnsWindowDays: number("returnsWindowDays"), lowStockLimit: number("lowStockLimit"), maxQuantityPerLine: number("maxQuantityPerLine"),
+        supportEmail: values.email || null, orderEmails: values.orderEmails.split(/[\s,;]+/).filter(Boolean), returnsWindowDays: number("returnsWindowDays"), lowStockLimit: number("lowStockLimit"), maxQuantityPerLine: number("maxQuantityPerLine"),
         bankDetails: values.bankDetails || null, delivery: { standard: option("standard"), express: option("express") },
-      }), "Settings saved. The store shows them within about a minute.", ({ supportEmail, ...fields }) => setErrors(supportEmail ? { ...fields, email: supportEmail } : fields));
+      }), "Settings saved. The store shows them within about a minute.", (problems) => {
+        // The backend names the address that is wrong by its position.
+        const { supportEmail, ...fields } = problems, orderEmails = Object.entries(problems).find(([name]) => name.startsWith("orderEmails"))?.[1];
+        setErrors({ ...fields, ...(supportEmail && { email: supportEmail }), ...(orderEmails && { orderEmails }) });
+      });
       if (saved) await refresh("/admin/settings", "/admin/products", "/admin/overview");
     }}>
       {deliveryMethods.map((m) => (
@@ -69,6 +73,12 @@ function StoreForm({ settings }: { settings: Settings }) {
           <Field label="Low stock limit" name="lowStockLimit" type="number" min={0} inputMode="numeric" defaultValue={settings.lowStockLimit} error={errors.lowStockLimit} hint="Warns when a size has fewer left than this. A product can have its own limit." />
         </div>
       </Card>
+      <Card title="Emails to you">
+        <div className={styles.form}>
+          <Field label="Tell about each purchase" name="orderEmails" inputMode="email" required={false} defaultValue={settings.orderEmails.join(", ")} error={errors.orderEmails} autoComplete="off" autoCapitalize="none" hint="Separate several addresses with commas, up to 5. Leave empty to email every owner." />
+          <TestEmail />
+        </div>
+      </Card>
       <Card title="Customer care">
         <div className={`pair ${styles.form}`}>
           <Field label="Days to return" name="returnsWindowDays" type="number" min={0} max={365} inputMode="numeric" defaultValue={settings.returnsWindowDays} error={errors.returnsWindowDays} />
@@ -76,6 +86,28 @@ function StoreForm({ settings }: { settings: Settings }) {
         </div>
       </Card>
     </form>
+  );
+}
+
+function TestEmail() {
+  const [state, setState] = useState<{ text: string; error?: boolean } | null>(null);
+  const [busy, setBusy] = useState(false);
+  return (
+    <div>
+      <button type="button" className="button outline small" disabled={busy} onClick={async () => {
+        setBusy(true);
+        setState(null);
+        try {
+          const { to } = (await api.post<{ to: string }>("/admin/settings/test-email")).data;
+          setState({ text: `Sent to ${to}. If it isn’t there in a few minutes, look in spam.` });
+        } catch (error) {
+          checkSession(error);
+          setState({ text: messageOf(error), error: true });
+        }
+        setBusy(false);
+      }}>Send me a test email</button>
+      <p role="status" className={state?.error ? styles.error : styles.good}>{state?.text}</p>
+    </div>
   );
 }
 
