@@ -171,8 +171,8 @@ export function CheckoutView() {
         <fieldset className={styles.step} disabled={locked}>
           <legend>Payment</legend>
           <div className={styles.options}>
-            {online && <label><input type="radio" name="payment" value="card" defaultChecked /><CardIcon /><span><strong>Card</strong>Pay on Paystack’s secure page</span></label>}
-            <label><input type="radio" name="payment" value="transfer" defaultChecked={!online} /><BankIcon /><span><strong>Bank transfer</strong>{online ? "Get account details on Paystack’s secure page" : "Get account details after you order"}</span></label>
+            {online && <label><input type="radio" name="payment" value="card" defaultChecked /><CardIcon /><span><strong>Card</strong>Pay on Flutterwave’s secure page</span></label>}
+            <label><input type="radio" name="payment" value="transfer" defaultChecked={!online} /><BankIcon /><span><strong>Bank transfer</strong>{online ? "Get account details on Flutterwave’s secure page" : "Get account details after you order"}</span></label>
           </div>
         </fieldset>
 

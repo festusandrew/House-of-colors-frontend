@@ -15,8 +15,11 @@ export function PaymentReturnView() {
   const router = useRouter();
   const ready = useHydrated();
   const lastOrder = useLastOrder();
-  const reference = useSearchParams().get("reference");
-  const { data, error, isValidating, mutate } = useSWR(reference ? ["payment", reference] : null, () => api.post<{ id: string; paymentStatus: string }>("/payments/confirm", { reference }), { revalidateOnFocus: false });
+  // Flutterwave adds these to the address. Its "status" is left alone, because anyone can type one.
+  const query = useSearchParams();
+  const reference = query.get("tx_ref");
+  const transactionId = /^\d{1,20}$/.exec(query.get("transaction_id") ?? "")?.[0];
+  const { data, error, isValidating, mutate } = useSWR(reference ? ["payment", reference] : null, () => api.post<{ id: string; paymentStatus: string }>("/payments/confirm", { reference, transactionId }), { revalidateOnFocus: false });
   const result = data?.data;
   const known = ready && result && lastOrder?.number === result.id;
   // This browser placed the order, so the full confirmation can be shown.
