@@ -11,7 +11,7 @@ import { dateTime } from "./OrderView";
 import { Await, Card, Confirm, DataTable, PageHead, Status, type Column } from "./ui";
 import styles from "./admin.module.css";
 
-type Member = { id: string; name: string; email: string; role: Role; status: "Active" | "Invited" | "Disabled"; createdAt: string };
+type Member = { id: string; name: string; email: string; role: Role; status: "Active" | "Invited" | "Disabled"; twoStep: boolean; createdAt: string };
 type Activity = { staff: string; action: string; target: string; at: string };
 
 const roleText: Record<Role, string> = {
@@ -29,6 +29,7 @@ export function StaffView() {
   const activity = useAdmin<Activity[]>(address("/admin/audit", { page: listing.page, limit: 20 }));
   const [editing, setEditing] = useState<Member | "new" | null>(null);
   const [removing, setRemoving] = useState<Member | null>(null);
+  const [resetting, setResetting] = useState<Member | null>(null);
   const [busy, setBusy] = useState(false);
   const save = async (send: () => Promise<unknown>, done: string, onFields?: (fields: Errors) => void) => {
     setBusy(true);
@@ -41,11 +42,12 @@ export function StaffView() {
   const columns: Column<Member>[] = [
     { label: "Name", sort: (m) => m.name, cell: (m) => <div className={styles.twoLine}><strong>{m.name}{m.email === me.email && " (you)"}</strong><span>{m.email}</span></div> },
     { label: "Role", sort: (m) => m.role, cell: (m) => <div className={styles.twoLine}>{roleName(m.role)}<span>{roleText[m.role]}</span></div> },
-    { label: "Status", sort: (m) => m.status, cell: (m) => <Status>{m.status}</Status> },
+    { label: "Status", sort: (m) => m.status, cell: (m) => <div className={styles.twoLine}><Status>{m.status}</Status>{m.status === "Active" && <span>{m.twoStep ? "Two-step sign-in on" : "Sets up two-step sign-in next time"}</span>}</div> },
     { label: "Actions", cell: (m) => (
       <span className={styles.rowActions}>
         <button type="button" className="text-link" disabled={busy} onClick={() => setEditing(m)} aria-label={`Edit ${m.name}`}>Edit</button>
         {m.status === "Invited" && <button type="button" className="text-link" disabled={busy} onClick={() => save(() => api.post(`/admin/staff/${m.id}/invite`), `Invite sent to ${m.email}`)} aria-label={`Send the invite to ${m.name} again`}>Send invite again</button>}
+        {m.email !== me.email && m.twoStep && <button type="button" className="text-link" disabled={busy} onClick={() => setResetting(m)} aria-label={`Reset two-step sign-in for ${m.name}`}>Reset two-step</button>}
         {m.email !== me.email && (m.status === "Disabled"
           ? <button type="button" className="text-link" disabled={busy} onClick={() => save(() => api.patch(`/admin/staff/${m.id}`, { disabled: false }), `${m.name} has access again`)} aria-label={`Give ${m.name} access again`}>Turn on access</button>
           : <button type="button" className="text-link" disabled={busy} onClick={() => setRemoving(m)} aria-label={`Turn off access for ${m.name}`}>Turn off access</button>)}
@@ -74,6 +76,9 @@ export function StaffView() {
           if (saved) setEditing(null);
         }} />}
       </Drawer>
+      <Confirm open={!!resetting} title={`Reset two-step sign-in for ${resetting?.name}?`} action="Reset" onClose={() => setResetting(null)} onConfirm={() => save(() => api.post(`/admin/staff/${resetting!.id}/two-step/reset`), `${resetting!.name} can set up a new phone`)}>
+        Do this if they lost their phone and their recovery codes. Speak to them first, because until they set it up again, their password alone is enough to do so. They are signed out now.
+      </Confirm>
       <Confirm open={!!removing} title={`Turn off access for ${removing?.name}?`} action="Turn off access" onClose={() => setRemoving(null)} onConfirm={() => save(() => api.patch(`/admin/staff/${removing!.id}`, { disabled: true }), `${removing!.name} no longer has access`)}>
         They are signed out at once and can’t sign in. What they did stays in the activity list, and you can turn access back on later.
       </Confirm>

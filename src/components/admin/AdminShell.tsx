@@ -7,7 +7,7 @@ import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { SWRConfig } from "swr";
 import { Drawer } from "@/components/ui/Drawer";
 import { AlertIcon, BookIcon, CheckIcon, CloseIcon, ExternalIcon, GridIcon, HangerIcon, LockIcon, MailIcon, MegaphoneIcon, MenuIcon, OverviewIcon, PackageIcon, PaletteIcon, SearchIcon, SettingsIcon, SignOutIcon, TagIcon, UsersIcon } from "@/components/ui/icons";
-import { act, dismissToast, signOutStaff, StaffContext, useAdmin, useSession, useStaff, useToast, type Permission } from "@/lib/admin/data";
+import { act, dismissToast, signOutStaff, StaffContext, useAdmin, useSavingCodes, useSession, useStaff, useToast, type Permission } from "@/lib/admin/data";
 import { messageOf, worthRetrying } from "@/lib/api";
 import { useHydrated } from "@/lib/store";
 import { AdminSearch } from "./AdminSearch";
@@ -36,9 +36,10 @@ const stripe = ["#CC4E18", "#1142B8", "#EFECE3", "#555E3A", "#1D2940", "#CBB99B"
 export function AdminShell({ children }: { children: ReactNode }) {
   const ready = useHydrated();
   const { staff, loading, error } = useSession();
+  const savingCodes = useSavingCodes();
   if (error) return <div className={styles.loading}><h1>The admin didn’t load</h1><p role="alert">{messageOf(error)}</p><button type="button" className="button" onClick={() => window.location.reload()}>Try again</button></div>;
   if (!ready || loading) return <div className={styles.loading} aria-busy="true"><div className="skeleton" /></div>;
-  if (!staff) return <AdminSignIn />;
+  if (!staff || savingCodes) return <AdminSignIn />;
   return <SWRConfig value={{ shouldRetryOnError: worthRetrying }}><StaffContext value={staff}><Panel>{children}</Panel></StaffContext></SWRConfig>;
 }
 
